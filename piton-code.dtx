@@ -666,6 +666,7 @@ piton_version = "4.14c" -- 2026/10/11
 % The following line can't be deleted.
 %    \begin{macrocode}
 \bool_new:N \l_@@_tcolorbox_bool
+\clist_new:N \l_@@_tcolorbox_clist
 %    \end{macrocode}
 %
 % \medskip
@@ -2045,7 +2046,9 @@ piton_version = "4.14c" -- 2026/10/11
           {
             \keys_define:nn { PitonOptions }
               {
-                tcolorbox .bool_set:N = \l_@@_tcolorbox_bool ,
+                tcolorbox .code:n = 
+                  \bool_set_true:N \l_@@_tcolorbox_bool
+                  \clist_set:Nn \l_@@_tcolorbox_clist { #1 }
               }
           }
           {
@@ -3004,6 +3007,7 @@ piton_version = "4.14c" -- 2026/10/11
 %    \begin{macrocode}
 \cs_new_protected:Npn \@@_composition_iii:
   {
+    \exp_args:No \tcbset { \l_@@_tcolorbox_clist }    
     \use:e
       {
         \begin { tcolorbox }
@@ -3024,6 +3028,7 @@ piton_version = "4.14c" -- 2026/10/11
 %    \begin{macrocode}
 \cs_new_protected:Npn \@@_composition_iv:
   {
+    \exp_args:No \tcbset { \l_@@_tcolorbox_clist } 
     \use:e
       {
         \begin { tcolorbox }
@@ -6859,18 +6864,15 @@ do
 %    \end{macrocode}
 %
 % \bigskip
-% Some strings of length 2 or 3 are explicit because we want the corresponding
+% Some strings of length 2 are explicit because we want the corresponding
 % ligatures available in some fonts such as \emph{Fira Code} to be active.
 %    \begin{macrocode}
   local identifier = letter * alphanum ^ 0
 
   local Operator = 
     K ( 'Operator' ,
-        P "<=>" + "->*" + "..." + "<<=" + ">>="
-          + "->" + "++" + "--" + "+=" + "-=" + "*=" + "/=" + "%="
-          + "&=" + "|=" + "^=" + "::"
-          + "!=" + "==" + "<<" + ">>" + "<=" + ">=" + "||" + "&&"
-          + S "-~+/*%=<>&.@|!?^" )
+        P "!=" + "==" + "<<" + ">>" + "<=" + ">=" + "||" + "&&" 
+          + S "-~+/*%=<>&.@|!" )
 
   local Keyword = 
     K ( 'Keyword' ,

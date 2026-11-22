@@ -1611,6 +1611,15 @@ Dans le présent document, on a, de plus, chargé, dans le préambule du documen
 la librairie |skins| de \pkg{tcolorbox} et activé la \emph{skin} |enhanced| pour avoir
 une meilleure apparence au niveau du saut de page.
 
+\bigskip
+\colorbox{yellow!50}{\textbf{Nouveau 4.14d}}
+
+\smallskip
+\nobreak
+La clé |tcolorbox| prend en argument une liste de couples \textsl{clé=valeur}
+qui sera passée en option à l'environnement |{tcolorbox}|. Il s'agit donc d'une liste de clés
+de paramétrisation de \pkg{tcolorbox} selon la syntaxe acceptée par la commande |\tcbset|.
+
 \begin{footnotesize}
 \begin{Verbatim}
 \tcbuselibrary{skins,breakable} % dans le préambule
@@ -1620,7 +1629,7 @@ une meilleure apparence au niveau du saut de page.
 
 \smallskip
 \begin{Code}
-\begin{Piton}\emph{[tcolorbox,splittable=3]}
+\begin{Piton}\emph{[tcolorbox={sharp corners},splittable=3]}
 def carré(x):
     """Calcule le carré de x"""
     return x*x
@@ -1631,7 +1640,9 @@ def carré(x):
 \end{Piton}
 \end{Code}
 
-\begin{Piton}[tcolorbox,splittable=3]
+\bigskip
+
+\begin{Piton}[tcolorbox={sharp corners},splittable=3]
 def carré(x):
     """Calcule le carré de x"""
     return x*x

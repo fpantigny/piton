@@ -200,6 +200,7 @@
 \bool_new:N \g__piton_math_comments_bool
 \str_new:N \l__piton_file_name_str
 \bool_new:N \l__piton_tcolorbox_bool
+\clist_new:N \l__piton_tcolorbox_clist
 \bool_new:N \l__piton_paperclip_bool
 \str_new:N \l__piton_paperclip_str
 \int_new:N \g__piton_paperclip_int
@@ -725,12 +726,6 @@
 
     format .tl_set:N = \l__piton_line_numbers_format_tl ,
     format .value_required:n = true ,
-
-    format+ .code:n = \tl_put_right:Nn \l__piton_line_numbers_format_tl { #1 } ,
-    format+ .value_required:n = true ,
-
-    format~+ .meta:n = { format+ = #1} ,
-
     lmmono10-drawn .bool_set:N = \l__piton_lmodern_drawn_bool ,
     lmmono10-drawn .default:n = true ,
 
@@ -738,7 +733,15 @@
       \__piton_unknown_key:nn
         { PitonOptions / line-numbers }
         { Unknown~key~for~line-numbers }
-
+  }
+\str_compare:eNeT { \ExplFileDate } < { 2026-11-10 }
+  {
+    \keys_define:nn { PitonOptions / line-numbers }
+      {
+        format+ .code:n = \tl_put_right:Nn \l__piton_line_numbers_format_tl { #1 } ,
+        format+ .value_required:n = true ,
+        format~+ .meta:n = { format+ = #1}
+      }
   }
 \keys_define:nn { PitonOptions }
   {
@@ -824,11 +827,6 @@
     font-command     .tl_set:N          = \l__piton_font_command_tl ,
     font-command     .initial:n         = \ttfamily ,
     font-command     .value_required:n  = true ,
-    font-command+    .code:n
-      = { \tl_put_right:Nn \l__piton_font_command_tl { #1 } } ,
-    font-command+    .value_required:n  = true ,
-    font-command~+   .meta:n            = { font-command+ = #1 } ,
-    font-command~+   .value_required:n  = true ,
     gobble           .int_set:N         = \l__piton_gobble_int ,
     gobble           .default:n         = -1 ,
     auto-gobble      .code:n            = \int_set:Nn \l__piton_gobble_int { -1 } ,
@@ -845,10 +843,6 @@
     split-separation .value_required:n = true ,
     split-separation .initial:n = \vspace { \baselineskip } \vspace { -1.25pt } ,
 
-    split-separation+ .code:n =
-      \tl_put_right:Nn \l__piton_split_separation_tl { #1 } ,
-    split-separation+ .value_required:n = true ,
-    split-separation~+ .meta:n = { split-separation+ = #1 } ,
     add-to-split-separation .meta:n = { split-separation+ = #1 } ,
 
     marker .code:n =
@@ -1019,6 +1013,21 @@
         } ,
     rounded-corners .default:n = 4 pt
   }
+\str_compare:eNeT { \ExplFileDate } < { 2026-11-10 }
+  {
+    \keys_define:nn { PitonOptions }
+      {
+        split-separation+ .code:n =
+          \tl_put_right:Nn \l__piton_split_separation_tl { #1 } ,
+        split-separation+ .value_required:n = true ,
+        split-separation~+ .meta:n = { split-separation+ = #1 } ,
+        font-command+    .code:n
+          = { \tl_put_right:Nn \l__piton_font_command_tl { #1 } } ,
+        font-command+    .value_required:n  = true ,
+        font-command~+   .meta:n            = { font-command+ = #1 } ,
+        font-command~+   .value_required:n  = true
+      }
+  }
 \hook_gput_code:nnn { begindocument } { . }
   {
     \IfPackageLoadedTF { tcolorbox }
@@ -1027,7 +1036,9 @@
           {
             \keys_define:nn { PitonOptions }
               {
-                tcolorbox .bool_set:N = \l__piton_tcolorbox_bool ,
+                tcolorbox .code:n =
+                  \bool_set_true:N \l__piton_tcolorbox_bool
+                  \clist_set:Nn \l__piton_tcolorbox_clist { #1 }
               }
           }
           {
@@ -1553,6 +1564,7 @@
   }
 \cs_new_protected:Npn \__piton_composition_iii:
   {
+    \exp_args:No \tcbset { \l__piton_tcolorbox_clist }
     \use:e
       {
         \begin { tcolorbox }
@@ -1564,6 +1576,7 @@
   }
 \cs_new_protected:Npn \__piton_composition_iv:
   {
+    \exp_args:No \tcbset { \l__piton_tcolorbox_clist }
     \use:e
       {
         \begin { tcolorbox }

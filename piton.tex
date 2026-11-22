@@ -1430,7 +1430,7 @@ def square(x):
 
 \section{Advanced features}
 
-\subsection{The key ``box''}
+\subsection[The key "box"]{The key ``box''}
 
 \label{box}
 \index{box (key)}
@@ -1541,7 +1541,7 @@ def P(x):
 \end{Piton}
 \end{center}
 
-\subsection{The key ``tcolorbox''}
+\subsection[The key "tcolorbox"]{The key ``tcolorbox''}
 
 \label{tcolorbox}
 \index{tcolorbox (key)}
@@ -1568,6 +1568,13 @@ In the present document, we have loaded, besides \pkg{tcolorbox} and its library
 |breakable|, the library |skins| of \pkg{tcolorbox} and we have activated the
 ``\emph{skin}'' |enhanced|, in order to have a better appearance at the page break.
 
+\bigskip
+
+\smallskip
+\nobreak
+The key |colorbox| takes in as value a list of couples \textsl{key=value} which will
+be provided as option to the environment |{tcolorbox}|. It's a list of customization keys
+of  \pkg{tcolorbox} with the syntax supported by the command |\tcbset|.
 
 \begin{footnotesize}
 \begin{Verbatim}
@@ -1577,7 +1584,7 @@ In the present document, we have loaded, besides \pkg{tcolorbox} and its library
 \end{footnotesize}
 
 \begin{Verbatim}
-\begin{Piton}~emphase#[tcolorbox,splittable=3]@
+\begin{Piton}~emphase#[tcolorbox={sharp corners},splittable=3]@
 def square(x):
     """Computes the square of x"""
     return x*x
@@ -1588,7 +1595,7 @@ def square(x):
 \end{Piton}
 \end{Verbatim}
 
-\begin{Piton}[tcolorbox,splittable=3]
+\begin{Piton}[tcolorbox={sharp corners},splittable=3]
 def square(x):
     """Computes the square of x"""
     return x*x
@@ -1933,7 +1940,8 @@ We illustrate that point with the following code (the current environment
 |{tcolorbox}| uses the key |breakable|).
 
 \begin{Verbatim}
-~emphase#\begin{Piton}[background-color=gray!30,rounded-corners,width=min,splittable=4]@
+~emphase#\begin{Piton}%@
+  ~emphase#[background-color=gray!30,rounded-corners,width=min,splittable=4]@
 def square(x):
     """Computes the square of x"""
     return x*x
@@ -2532,7 +2540,7 @@ composed in LaTeX by beginning it with |#>|; such comments are merely called
 \nobreak
 It's possible to use the keys \Definition{after-begin-escape} and
 \Definition{before-end-escape} in order to insert some LaTeX material at the
-beginning of at the end of the LaTeX escape.
+beginning or at the end of the LaTeX escape.
 
 
 \subsubsection{The mechanism ``escape-math''}
