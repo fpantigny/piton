@@ -20,7 +20,7 @@
 -- -------------------------------------------
 -- 
 -- This file is part of the LuaLaTeX package 'piton'.
-piton_version = "4.14c" -- 2026/10/11
+piton_version = "4.14x" -- 2026/11/28
 piton.comment_latex = piton.comment_latex or ">"
 piton.comment_latex = "#" .. piton.comment_latex
 piton.write_files = { }
@@ -2163,6 +2163,7 @@ function piton.new_language ( lang , definition )
   local alphanum = letter + digit
   local identifier = letter * alphanum ^ 0
   local Identifier = K ( 'Identifier.Internal' , identifier )
+  local ends_with_alphanum = ( 1 - alphanum * -1 ) ^ 0 * alphanum * -1
   local split_clist =
     P { "E" ,
          E = ( "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1
@@ -2198,14 +2199,18 @@ function piton.new_language ( lang , definition )
           if n > 1 then style = [[\PitonStyle{Keyword]] .. style .. "}" end
         end
         for _ , word in ipairs ( split_clist : match ( x[2] ) ) do
+          local w
           if x[1] == "moretexcs" then
-            keywords = Q ( [[\]] .. word ) + keywords
+            w = Q ( [[\]] .. word )
+          elseif sensitive or not ( identifier * -1 ) : match ( word ) then
+            w = Q ( word )
           else
-            if sensitive
-            then keywords = Q ( word  ) + keywords
-            else keywords = keyword_to_lpeg ( word ) + keywords
-            end
+            w = keyword_to_lpeg ( word )
           end
+          if ends_with_alphanum : match ( word ) then
+            w = w * ( -1 + # ( 1 - alphanum ) )
+          end
+          keywords = w + keywords
         end
         Keyword = Keyword +
            Lc ( "{" .. style .. "{" ) * keywords * Lc "}}"
@@ -2370,8 +2375,8 @@ function piton.new_language ( lang , definition )
     end
   end
 
-  local Delim = Q ( S "{[()]}" )
-  local Punct = Q ( S "=,:;!\\'\"" )
+  local Delim = K ( 'Delim' , S "{[()]}" )
+  local Punct = K ( 'Delim' , S "=,:;!\\'\"" )
   local EOL =
     P "\r"
     *
@@ -2402,7 +2407,7 @@ function piton.new_language ( lang , definition )
        + LongString
        + Delim
        + PrefixedKeyword
-       + Keyword * ( -1 + # ( 1 - alphanum ) )
+       + Keyword
        + Punct
        + K ( 'Identifier.Internal' , letter * alphanum ^ 0 )
        + Number
@@ -2438,7 +2443,7 @@ function piton.new_language ( lang , definition )
             + Delim
             + LongString
             + PrefixedKeyword
-            + Keyword * ( -1 + # ( 1 - alphanum ) )
+            + Keyword
             + Punct
             + K ( 'Identifier.Internal' , letter * alphanum ^ 0 )
             + Number

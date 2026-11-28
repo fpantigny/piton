@@ -1,0 +1,1 @@
+cbf29ce4842223250000000000000000 makeindex -q -s gglo.ist -t piton-code.glg -o piton-code.gls piton-code.glo 2.2.0

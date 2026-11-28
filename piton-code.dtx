@@ -60,12 +60,12 @@
 % \iffalse
 %<*STY>
 % \fi
-\def\PitonFileVersion{4.14c}
-\def\PitonFileDate{2026/10/11}
+\def\PitonFileVersion{4.14x}
+\def\PitonFileDate{2026/11/28}
 % \iffalse
 %</STY>
 %<*LUA>
-piton_version = "4.14c" -- 2026/10/11
+piton_version = "4.14x" -- 2026/11/28
 %</LUA>
 %\fi
 %
@@ -8799,6 +8799,7 @@ function piton.new_language ( lang , definition )
   local alphanum = letter + digit
   local identifier = letter * alphanum ^ 0
   local Identifier = K ( 'Identifier.Internal' , identifier )
+  local ends_with_alphanum = ( 1 - alphanum * -1 ) ^ 0 * alphanum * -1
 %    \end{macrocode}
 %
 % 
@@ -8859,20 +8860,18 @@ function piton.new_language ( lang , definition )
 %    \end{macrocode}
 %    \begin{macrocode}
         for _ , word in ipairs ( split_clist : match ( x[2] ) ) do
+          local w 
           if x[1] == "moretexcs" then
-            keywords = Q ( [[\]] .. word ) + keywords
+            w = Q ( [[\]] .. word )
+          elseif sensitive or not ( identifier * -1 ) : match ( word ) then
+            w = Q ( word )
           else 
-            if sensitive 
-%    \end{macrocode}
-% The documentation of \pkg{lstlistings} specifies that, for the key
-% |morekeywords|, if a keyword is a prefix of another keyword, then the prefix
-% must appear first. However, for the \text{lpeg}, it's rather the contrary.
-% That's why, here, we add the new element \emph{on the left}.
-%    \begin{macrocode}
-            then keywords = Q ( word  ) + keywords
-            else keywords = keyword_to_lpeg ( word ) + keywords
-            end
-          end 
+            w = keyword_to_lpeg ( word ) 
+          end
+          if ends_with_alphanum : match ( word ) then
+            w = w * ( -1 + # ( 1 - alphanum ) )
+          end
+          keywords = w + keywords          
         end
         Keyword = Keyword + 
            Lc ( "{" .. style .. "{" ) * keywords * Lc "}}" 
@@ -9107,8 +9106,8 @@ function piton.new_language ( lang , definition )
     end 
   end 
 
-  local Delim = Q ( S "{[()]}" )
-  local Punct = Q ( S "=,:;!\\'\"" )
+  local Delim = K ( 'Delim' , S "{[()]}" )
+  local Punct = K ( 'Delim' , S "=,:;!\\'\"" )
 %    \end{macrocode}
 %
 %    \begin{macrocode}
@@ -9156,7 +9155,7 @@ function piton.new_language ( lang , definition )
        + LongString
        + Delim
        + PrefixedKeyword
-       + Keyword * ( -1 + # ( 1 - alphanum ) ) 
+       + Keyword 
        + Punct 
        + K ( 'Identifier.Internal' , letter * alphanum ^ 0 )
        + Number
@@ -9209,7 +9208,7 @@ function piton.new_language ( lang , definition )
             + Delim
             + LongString
             + PrefixedKeyword
-            + Keyword * ( -1 + # ( 1 - alphanum ) ) 
+            + Keyword 
             + Punct 
             + K ( 'Identifier.Internal' , letter * alphanum ^ 0 )
             + Number
