@@ -1,4 +1,4 @@
-# Readme for the package piton
+# Readme for the LaTeX package piton
 
 Author: F. Pantigny (`fpantigny@wanadoo.fr`).
 
