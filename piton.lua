@@ -2376,7 +2376,7 @@ function piton.new_language ( lang , definition )
   end
 
   local Delim = K ( 'Delim' , S "{[()]}" )
-  local Punct = K ( 'Delim' , S "=,:;!\\'\"" )
+  local Punct = K ( 'Punct' , S "=,:;!\\'\"" )
   local EOL =
     P "\r"
     *
