@@ -60,12 +60,12 @@
 % \iffalse
 %<*STY>
 % \fi
-\def\PitonFileVersion{4.14d}
+\def\PitonFileVersion{4.14x}
 \def\PitonFileDate{2026/11/29}
 % \iffalse
 %</STY>
 %<*LUA>
-piton_version = "4.14d" -- 2026/11/29
+piton_version = "4.14x" -- 2026/11/29
 %</LUA>
 %\fi
 %
@@ -2049,6 +2049,15 @@ piton_version = "4.14d" -- 2026/11/29
                 tcolorbox .code:n = 
                   \bool_set_true:N \l_@@_tcolorbox_bool
                   \clist_set:Nn \l_@@_tcolorbox_clist { #1 }
+              }
+            \str_compare:eNeF { \ExplFileDate } < { 2026-11-10 }
+              {
+                \keys_define:nn { PitonOptions }
+                  {
+                    tcolorbox .append_method:n =
+                      \bool_set_true:N \l_@@_tcolorbox_bool
+                      \clist_put_right:Nn \l_@@_tcolorbox_clist { #1 }
+                  }
               }
           }
           {

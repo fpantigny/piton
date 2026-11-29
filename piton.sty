@@ -19,7 +19,7 @@
 %% LaTeX version 2005/12/01 or later.
 %% -------------------------------------------
 %% 
-\def\PitonFileVersion{4.14d}
+\def\PitonFileVersion{4.14x}
 \def\PitonFileDate{2026/11/29}
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesExplPackage
@@ -1039,6 +1039,15 @@
                 tcolorbox .code:n =
                   \bool_set_true:N \l__piton_tcolorbox_bool
                   \clist_set:Nn \l__piton_tcolorbox_clist { #1 }
+              }
+            \str_compare:eNeF { \ExplFileDate } < { 2026-11-10 }
+              {
+                \keys_define:nn { PitonOptions }
+                  {
+                    tcolorbox .append_method:n =
+                      \bool_set_true:N \l__piton_tcolorbox_bool
+                      \clist_put_right:Nn \l__piton_tcolorbox_clist { #1 }
+                  }
               }
           }
           {
