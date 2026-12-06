@@ -1661,6 +1661,158 @@ do
          * Lc [[ \__piton_end_line: ]]
        )
 end
+function piton.store_synctex_position ( )
+  if not piton.in_piton then
+    local tag = tex.get_synctex_tag ( )
+    -- A tag equal to 0 means that the current position is not that of a real
+    -- source file (for instance in the environments re-created internally by
+    -- the key |split-on-empty-lines|): it's not stored.
+    if tag ~= 0 then
+      piton.synctex_tag = tag
+      piton.synctex_line = tex.inputlineno
+      piton.synctex_blocks = piton.synctex_blocks or { }
+      table.insert
+        ( piton.synctex_blocks , { tag = tag , line = piton.synctex_line } )
+    end
+  end
+end
+function piton.set_synctex_position ( )
+  piton.in_piton = true
+  if piton.synctex_line then
+    piton.synctex_saved_mode = tex.get_synctex_mode ( )
+    tex.set_synctex_mode ( 2 )
+    tex.set_synctex_tag ( piton.synctex_tag )
+    tex.set_synctex_line ( piton.synctex_line )
+    tex.force_synctex_tag ( piton.synctex_tag )
+    tex.force_synctex_line ( piton.synctex_line )
+  end
+end
+function piton.restore_synctex_mode ( )
+  piton.in_piton = false
+  if piton.synctex_saved_mode then
+    tex.set_synctex_mode ( piton.synctex_saved_mode )
+    tex.set_synctex_tag ( 0 )
+    tex.set_synctex_line ( 0 )
+    tex.force_synctex_tag ( 0 )
+    tex.force_synctex_line ( 0 )
+    piton.synctex_saved_mode = nil
+  end
+end
+local function parse_synctex_record ( line )
+  local k , tag , ln , rest = line:match ( "^(.)(%d+),(%d+):(.*)$" )
+  if not k then return nil end
+  local x , y , tail = rest:match ( "^(%-?%d+),(%-?%d+):?(.*)$" )
+  if not x then return nil end
+  local w , h , d = tail:match ( "^(%-?%d*),(%-?%d*),(%-?%d*)" )
+  return
+    {
+      raw = line ,
+      kind = k ,
+      tag = tonumber ( tag ) ,
+      line = tonumber ( ln ) ,
+      rest = rest ,
+      x = tonumber ( x ) ,
+      y = tonumber ( y ) ,
+      w = tonumber ( w ) ,
+      h = tonumber ( h ) ,
+      d = tonumber ( d ) ,
+    }
+end
+local function fix_synctex_content ( content )
+  local blocks = piton.synctex_blocks
+  local lines = { }
+  local parsed = { }
+  local sheet = 0
+  local pos = 1
+  while pos <= #content do
+    local nl = content:find ( "\n" , pos , true )
+    local line = nl and content:sub ( pos , nl - 1 ) or content:sub ( pos )
+    lines [ #lines + 1 ] = line
+    if line:sub ( 1 , 1 ) == "{" then sheet = tonumber ( line:sub ( 2 ) ) or sheet + 1 end
+    local r = parse_synctex_record ( line )
+    if r then
+      r.sheet = sheet
+      parsed [ #lines ] = r
+    end
+    pos = nl and nl + 1 or #content + 1
+  end
+  -- The boxes of the listings are the records tagged with the position stored
+  -- at the beginning of the corresponding environment (see
+  -- |piton.set_synctex_position|).
+  local boxes = { }
+  for i = 1 , #lines do
+    local r = parsed [ i ]
+    if r and r.x and r.kind == "[" then
+      for _ , b in ipairs ( blocks ) do
+        if r.line == b.line and ( r.tag == b.tag or r.tag == 0 ) then
+          boxes [ #boxes + 1 ] = { record = r , block = b , sheet = r.sheet }
+          break
+        end
+      end
+    end
+  end
+  -- A record located inside the rectangle of a box of a listing is rewritten
+  -- with the position of the beginning of that listing.
+  for i = 1 , #lines do
+    local r = parsed [ i ]
+    if r and r.x then
+      for _ , box in ipairs ( boxes ) do
+        local br = box.record
+        if r.sheet ~= box.sheet then goto continue end
+        local inside
+        if br.kind == "(" or br.kind == "h" then
+          inside = r.x >= br.x and r.x <= br.x + ( br.w or 0 )
+            and r.y >= br.y - ( br.h or 0 ) and r.y <= br.y + ( br.d or 0 )
+        else
+          inside = r.x >= br.x and r.x <= br.x + ( br.w or 0 )
+            and r.y >= br.y and r.y <= br.y + ( br.h or 0 ) + ( br.d or 0 )
+        end
+        if inside then
+          local b = box.block
+          if r.line ~= b.line or r.tag ~= b.tag then
+            r.raw = r.kind .. b.tag .. "," .. b.line .. ":" .. r.rest
+          end
+          break
+        end
+        ::continue::
+      end
+    end
+  end
+  for i = 1 , #lines do
+    local r = parsed [ i ]
+    if r then lines [ i ] = r.raw end
+  end
+  local res = table.concat ( lines , "\n" )
+  if content:sub ( -1 ) == "\n" then res = res .. "\n" end
+  return res
+end
+function piton.fix_synctex_file ( )
+  local blocks = piton.synctex_blocks
+  if not blocks or #blocks == 0 then return end
+  local ok , err = pcall ( function ( )
+    local name = tex.jobname .. ".synctex.gz"
+    local f = io.open ( name , "rb" )
+    if not f then return end
+    local gz = f:read ( "*a" )
+    f:close ( )
+    if type ( gz ) ~= "string" or #gz == 0 then return end
+    local zlib = require "zlib"
+    local content = zlib.decompressobj ( 31 ) : decompress ( gz )
+    if type ( content ) ~= "string" then return end
+    content = fix_synctex_content ( content )
+    local compressor = zlib.compressobj ( 9 , 8 , 31 )
+    local new_gz = compressor:compress ( content ) .. compressor:flush ( )
+    f = io.open ( name , "wb" )
+    if not f then return end
+    f:write ( new_gz )
+    f:close ( )
+  end )
+  if not ok then
+    texio.write_nl ( "term and log" , "piton: error in the synctex post-processing: " .. tostring ( err ) )
+  end
+end
+luatexbase.add_to_callback
+  ( "wrapup_run" , function ( ) piton.fix_synctex_file ( ) end , "piton.fix_synctex_file" )
 function piton.Parse ( language , code )
   piton.language = language
   local t = LPEG2[language] : match ( code )

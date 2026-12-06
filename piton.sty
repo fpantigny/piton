@@ -1384,6 +1384,7 @@
         #5
       }
       { \ignorespacesafterend }
+    \AddToHook { env/#2/begin } { \lua_now:n { piton.store_synctex_position ( ) } }
   }
 \cs_new_protected:Npn \__piton_create_paperclip_or_annotation:
   {
@@ -1458,6 +1459,7 @@
 \cs_generate_variant:Nn \__piton_translate_beamer_env:n { o }
 \cs_new_protected:Npn \__piton_composition:
   {
+    \lua_now:n { piton.set_synctex_position ( ) }
     \str_if_empty:NT \l__piton_box_str
       {
         \mode_if_vertical:F
@@ -1502,6 +1504,7 @@
          }
       }
       { \__piton_gobble_parse_no_print:o \l__piton_listing_tl }
+    \lua_now:n { piton.restore_synctex_mode ( ) }
   }
 \cs_new_protected:Npn \__piton_composition_i:
   {
@@ -1715,6 +1718,7 @@
   }
 \NewDocumentCommand { \PitonInputFileTF } { d < > O { } m m m }
   {
+    \lua_now:n { piton.store_synctex_position ( ) }
     \mode_if_vertical:F { \par }
     \group_begin:
     \seq_concat:NNN
