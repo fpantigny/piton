@@ -1166,6 +1166,23 @@ piton_version = "4.14x" -- 2026/11/29
 %    \end{macrocode}
 % 
 % \bigskip
+% The command |\@@_strut:| is a substitute for the command |\strut| of
+% \LaTeX. The command |\strut| inserts a copy of the box |\strutbox|, which
+% has been created once and for all at |\begin{document}|: the rule of that
+% box keeps forever the synctex position of the beginning of the document.
+% Since \pkg{piton} forces the synctex position during the composition of the
+% listings (see below), we need a strut created afresh on each line.
+%    \begin{macrocode}
+\cs_new_protected:Npn \@@_strut:
+  {
+    \tex_vrule:D
+      height \box_ht:N \strutbox
+      depth  \box_dp:N \strutbox
+      width  \c_zero_dim
+  }
+%    \end{macrocode}
+% 
+% \bigskip
 %    \begin{macrocode}
 \cs_set_protected:Npn \@@_begin_line: #1 \@@_end_line:
   { 
@@ -1260,9 +1277,9 @@ piton_version = "4.14x" -- 2026/11/29
               {
                 \language = -1
                 \raggedright 
-                \strut 
+                \@@_strut: 
                 \@@_replace_spaces:n { #1 }
-                \strut \hfil 
+                \@@_strut: \hfil 
               } 
             \dim_compare:nNnTF { \box_wd:N \l_tmpa_box } < \l_@@_code_width_dim 
                { \box_use:N \l_tmpa_box }
@@ -1300,9 +1317,9 @@ piton_version = "4.14x" -- 2026/11/29
         \hsize = \l_@@_code_width_dim 
         \language = -1
         \raggedright 
-        \strut 
+        \@@_strut: 
         \@@_replace_spaces:n { #1 }
-        \strut \hfil 
+        \@@_strut: \hfil 
       }  
   }
 %    \end{macrocode}
@@ -2703,8 +2720,9 @@ piton_version = "4.14x" -- 2026/11/29
         \bool_if:NT \g_@@_footnote_bool \endsavenotes 
         #5
       }
-      { \ignorespacesafterend }  
-  }    
+      { \ignorespacesafterend }
+    \AddToHook { env/#2/begin } { \lua_now:n { piton.store_synctex_position ( ) } }
+  }
 %    \end{macrocode}
 %
 %
@@ -2831,6 +2849,7 @@ piton_version = "4.14x" -- 2026/11/29
 %    \begin{macrocode}
 \cs_new_protected:Npn \@@_composition:
   {
+    \lua_now:n { piton.set_synctex_position ( ) }
     \str_if_empty:NT \l_@@_box_str
       {
         \mode_if_vertical:F
@@ -2892,6 +2911,7 @@ piton_version = "4.14x" -- 2026/11/29
          }
       }
       { \@@_gobble_parse_no_print:o \l_@@_listing_tl }
+    \lua_now:n { piton.restore_synctex_position ( ) }
   }
 %    \end{macrocode}
 %
@@ -3261,6 +3281,7 @@ piton_version = "4.14x" -- 2026/11/29
 %    \begin{macrocode}
 \NewDocumentCommand { \PitonInputFileTF } { d < > O { } m m m }
   {
+    \lua_now:n { piton.store_synctex_position ( ) }
     \mode_if_vertical:F { \par }
     \group_begin:
     \seq_concat:NNN 
@@ -7879,6 +7900,68 @@ do
 end
 %    \end{macrocode}
 %
+%
+% \bigskip
+% \subsection{The synctex support}
+%
+% \medskip
+% The body of an environment |{Piton}| is grabbed as a whole (the specifier
+% |c| of |\NewDocumentEnvironment|) and the lines of code are sent back to
+% \TeX\ by |tex.sprint| only when the environment is closed. As a
+% consequence, the \textsc{SyncTeX} records written inside a listing all point to
+% the same line of the source file, which is not the line of the listing.
+%
+% The three functions below repair that. The position of the beginning of the
+% environment (\emph{i.e.} the line of the command |\begin{Piton}| or of the
+% command |\PitonInputFile|) is stored by
+% |piton.store_synctex_position()|. During the composition of the listing,
+% |piton.set_synctex_position()| forces that position for all the nodes
+% created (the mode |2| of \textsc{LuaTeX} extends the forcing to the glyph nodes)
+% and |piton.restore_synctex_position()| gives the hand back to the standard
+% behaviour. A click in a listing in the PDF file therefore jumps to the
+% beginning of the listing in the source file.
+%
+% That mechanism is completed by the command |\@@_strut:| which replaces
+% |\strut| in the composition of the lines: the box |\strutbox|, created
+% once at |\begin{document}|, would otherwise introduce records with the
+% line of |\begin{document}| and break the position of the characters that
+% follow.
+%    \begin{macrocode}
+function piton.store_synctex_position ( )
+  if not piton.in_piton then
+    local tag = tex.get_synctex_tag ( )
+    -- A tag equal to 0 means that the current position is not that of a real
+    -- source file (for instance in the environments re-created internally by
+    -- the key |split-on-empty-lines|): it's not stored.
+    if tag ~= 0 then
+      piton.synctex_tag = tag
+      piton.synctex_line = tex.inputlineno
+    end
+  end
+end
+function piton.set_synctex_position ( )
+  piton.in_piton = true
+  if piton.synctex_tag then
+    piton.saved_synctex_mode = tex.get_synctex_mode ( )
+    tex.set_synctex_mode ( 2 )
+    tex.set_synctex_tag ( piton.synctex_tag )
+    tex.set_synctex_line ( piton.synctex_line )
+    tex.force_synctex_tag ( piton.synctex_tag )
+    tex.force_synctex_line ( piton.synctex_line )
+  end
+end
+function piton.restore_synctex_position ( )
+  piton.in_piton = false
+  if piton.saved_synctex_mode then
+    tex.set_synctex_mode ( piton.saved_synctex_mode )
+    tex.set_synctex_tag ( 0 )
+    tex.set_synctex_line ( 0 )
+    tex.force_synctex_tag ( 0 )
+    tex.force_synctex_line ( 0 )
+    piton.saved_synctex_mode = nil
+  end
+end
+%    \end{macrocode}
 %
 % \bigskip
 % \subsection{The function Parse}
