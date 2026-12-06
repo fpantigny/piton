@@ -1661,6 +1661,40 @@ do
          * Lc [[ \__piton_end_line: ]]
        )
 end
+function piton.store_synctex_position ( )
+  if not piton.in_piton then
+    local tag = tex.get_synctex_tag ( )
+    -- A tag equal to 0 means that the current position is not that of a real
+    -- source file (for instance in the environments re-created internally by
+    -- the key |split-on-empty-lines|): it's not stored.
+    if tag ~= 0 then
+      piton.synctex_tag = tag
+      piton.synctex_line = tex.inputlineno
+    end
+  end
+end
+function piton.set_synctex_position ( )
+  piton.in_piton = true
+  if piton.synctex_tag then
+    piton.saved_synctex_mode = tex.get_synctex_mode ( )
+    tex.set_synctex_mode ( 2 )
+    tex.set_synctex_tag ( piton.synctex_tag )
+    tex.set_synctex_line ( piton.synctex_line )
+    tex.force_synctex_tag ( piton.synctex_tag )
+    tex.force_synctex_line ( piton.synctex_line )
+  end
+end
+function piton.restore_synctex_position ( )
+  piton.in_piton = false
+  if piton.saved_synctex_mode then
+    tex.set_synctex_mode ( piton.saved_synctex_mode )
+    tex.set_synctex_tag ( 0 )
+    tex.set_synctex_line ( 0 )
+    tex.force_synctex_tag ( 0 )
+    tex.force_synctex_line ( 0 )
+    piton.saved_synctex_mode = nil
+  end
+end
 function piton.Parse ( language , code )
   piton.language = language
   local t = LPEG2[language] : match ( code )

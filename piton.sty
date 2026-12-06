@@ -391,6 +391,13 @@
 \cs_generate_variant:Nn \__piton_replace_spaces:n { o }
 
 \cs_set_protected:Npn \__piton_end_line: { }
+\cs_new_protected:Npn \__piton_strut:
+  {
+    \tex_vrule:D
+      height \box_ht:N \strutbox
+      depth  \box_dp:N \strutbox
+      width  \c_zero_dim
+  }
 \cs_set_protected:Npn \__piton_begin_line: #1 \__piton_end_line:
   {
     \group_begin:
@@ -460,9 +467,9 @@
               {
                 \language = -1
                 \raggedright
-                \strut
+                \__piton_strut:
                 \__piton_replace_spaces:n { #1 }
-                \strut \hfil
+                \__piton_strut: \hfil
               }
             \dim_compare:nNnTF { \box_wd:N \l_tmpa_box } < \l__piton_code_width_dim
                { \box_use:N \l_tmpa_box }
@@ -484,9 +491,9 @@
         \hsize = \l__piton_code_width_dim
         \language = -1
         \raggedright
-        \strut
+        \__piton_strut:
         \__piton_replace_spaces:n { #1 }
-        \strut \hfil
+        \__piton_strut: \hfil
       }
   }
 \cs_new_protected:Npn \__piton_add_bg_and_right_nb_to_line_and_use:
@@ -1384,6 +1391,7 @@
         #5
       }
       { \ignorespacesafterend }
+    \AddToHook { env/#2/begin } { \lua_now:n { piton.store_synctex_position ( ) } }
   }
 \cs_new_protected:Npn \__piton_create_paperclip_or_annotation:
   {
@@ -1458,6 +1466,7 @@
 \cs_generate_variant:Nn \__piton_translate_beamer_env:n { o }
 \cs_new_protected:Npn \__piton_composition:
   {
+    \lua_now:n { piton.set_synctex_position ( ) }
     \str_if_empty:NT \l__piton_box_str
       {
         \mode_if_vertical:F
@@ -1502,6 +1511,7 @@
          }
       }
       { \__piton_gobble_parse_no_print:o \l__piton_listing_tl }
+    \lua_now:n { piton.restore_synctex_position ( ) }
   }
 \cs_new_protected:Npn \__piton_composition_i:
   {
@@ -1715,6 +1725,7 @@
   }
 \NewDocumentCommand { \PitonInputFileTF } { d < > O { } m m m }
   {
+    \lua_now:n { piton.store_synctex_position ( ) }
     \mode_if_vertical:F { \par }
     \group_begin:
     \seq_concat:NNN
