@@ -31,7 +31,7 @@
 \NewPitonEnvironment { Code } { O { } }
   {
     \SetPitonStyle{ Number = , Comment = , String = }
-    \PitonOptions{language = minimal}
+    \PitonOptions{language = minimal }
     \char_set_catcode_other:N |
     \cs_set_eq:NN \emph \emphase
     \dim_zero:N \l__pantigny_width_dim 
@@ -201,17 +201,28 @@ Le nom de cette extension (\pkg{piton}) a été choisi un peu arbitrairement en 
 aux pitons d'alpinisme qui servent à gravir les montagnes.
 
 
+\medskip
+On remarquera que le caractère \emph{quote} (U+0027 : \verb|'|) n'est jamais converti
+par \pkg{piton} en l'apostrophe U+2019. Il n'y a pas besoin de charger l'extension
+\pkg{upquote}.
+
+
+\section{Installation}
+
 L'extension \pkg{piton} se compose de deux fichiers : |piton.sty| et |piton.lua| (le
 fichier LaTeX |piton.sty| chargé par |\usepackage| va à son tour charger le fichier
 |piton.lua|). Les deux fichiers doivent être présents dans un répertoire où LaTeX pourra
 les trouver, de préférence dans une arborescence |texmf|. Le mieux reste néanmoins
 d'installer \pkg{piton} avec une distribution TeX comme MiKTeX, TeX~Live ou MacTeX.
 
-\medskip
-On remarquera que le caractère \emph{quote} (U+0027 : \verb|'|) n'est jamais converti
-par \pkg{piton} en l'apostrophe U+2019. Il n'y a pas besoin de charger l'extension
-\pkg{upquote}.
 
+\subsection{Chargement de l'extension}
+
+L'extension \pkg{piton} se charge simplement avec |\usepackage{piton}|.
+
+\smallskip
+Elle utilise et charge l'extension \pkg{xcolor}. Elle n'utilise pas de programme
+extérieur. 
 
 
 \section{Utilisation de l'extension}
@@ -220,8 +231,14 @@ L'extension \pkg{piton} doit être utilisée avec \textbf{LuaLaTeX exclusivement
 : si un autre moteur de compilation (comme |latex|, |pdflatex| ou |xelatex|) est
 utilisé, une erreur fatale sera levée.
 
+\medskip
+\indexcommand{PitonOptions}
+Une commande \DefinitionCommand{PitonOptions} est fournie pour régler les
+options (la portée des options fixées par cette commande est le groupe TeX
+courant : elles sont semi-globales). Pour ces options, \pkg{piton} utilise
+le système de clés \pkg{l3keys} de LaTeX 3.
 
-\subsection{Choix du langage}
+\subsection{Choix du langage informatique}
 
 Les langages informatiques pris en charge par \pkg{piton} se classent en deux catégories :
 \begin{itemize}
@@ -258,16 +275,6 @@ dans la variable publique L3 nommée |\l_piton_language_str|.
 Dans la suite de ce document, on parlera préférentiellement de Python mais les
 fonctionnalités s'appliquent aussi aux autres langages.
 
-
-
-\subsection{Chargement de l'extension}
-
-
-L'extension \pkg{piton} se charge simplement avec |\usepackage{piton}|.
-
-\smallskip
-Elle utilise et charge l'extension \pkg{xcolor}. Elle n'utilise pas de programme
-extérieur. 
 
 \subsection{Les commandes et environnements à la disposition de l'utilisateur}
 
@@ -431,11 +438,6 @@ lesquels ces instructions de fonte ne sont pas utilisées).
 La valeur initiale de ce paramètre |font-command| est |\ttfamily|, ce qui fait,
 que, par défaut, \pkg{piton} utilise la fonte mono-chasse courante.
 
-Cette clé possède aussi une syntaxe additive, c'est-à-dire que l'on peut
-écrire : |font-command +=| $\langle$\textsl{instructions}$\rangle$. Les
-tokens $\langle$\textsl{instructions}$\rangle$ sont alors ajoutées à droite
-de la valeur courante du paramètre.
-
 
 \item \index{gobble}\label{gobble} La clé \Definition{gobble} prend comme valeur
 un entier positif $n$ : les $n$ premiers caractères de chaque ligne sont alors
@@ -513,11 +515,6 @@ insérée avant le numéro de ligne pour le formater. Il est possible de mettre
 comme |\fbox|.
 
 La valeur initiale est |\footnotesize \color{gray}|.
-
-Cette clé possède aussi une syntaxe additive, c'est-à-dire que l'on peut
-écrire : |format +=| $\langle$\textsl{instructions}$\rangle$. Les
-tokens $\langle$\textsl{instructions}$\rangle$ sont alors ajoutées à droite
-de la valeur courante du paramètre.
 
 \item La clé \Definition{line-numbers/position} indique la position des numéros
 : à gauche, avec la valeur |left| ou bien à droite avec la valeur |right|. La
@@ -622,7 +619,7 @@ Ce paramètre est utilisé pour :
 mise à |false|: cf. p.~\pageref{line-breaks}) ;
 \item les fonds colorés spécifiés par les clés |background-color| et
 |prompt-background-color| ;
-\item les fonds colorés tracés par la clé |\rowcolor|
+\item les fonds colorés tracés par la commande |\rowcolor|
 (cf.~p.~\pageref{rowcolor});
 \item la largeur de la boîte LaTeX créée par la clé |box| (cf. p.~\pageref{box}) ;
 \item la largeur de la boîte graphique créée par la clé |tcolorbox|
@@ -1633,7 +1630,7 @@ de paramétrisation de \pkg{tcolorbox} selon la syntaxe acceptée par la command
 def carré(x):
     """Calcule le carré de x"""
     return x*x
-...
+ ...
 def carré(x):
     """Calcule le carré de x"""
     return x*x
@@ -1724,7 +1721,7 @@ L'environnement est sécable si la clé |splittable| est utilisée
 def carré(x):
     """Calcule le carré de x"""
     return x*x
-...
+ ...
 def carré(x):
     """Calcule le carré de x"""
     return x*x
@@ -1983,7 +1980,7 @@ def carré(x):
 def carré(x):
     """Calcule le carré de x"""
     return x*x
-...    
+  ...    
 def carré(x):
     """Calcule le carré de x"""
     return x*x
@@ -2072,9 +2069,7 @@ peut, par exemple, mettre la primitive TeX |\hrule|.
 ligne vide dans le \textsc{pdf} produit (cet espace vertical est supprimé s'il tombe au
 niveau d'un saut de page).
 
-\item L'extension \pkg{piton} propose en fait aussi la clé \Definition{split-separation~+} qui ajoute
-du contenu à droite de |split-separation|. Le nom de cette clé contient un espace
-de manière à pouvoir écrire, par exemple : |split-separation += \hrule|.
+\item Exemple typique d'utilisation : |split-separation += \hrule|.
 \end{itemize}
 
 Chaque morceau du code informatique est formaté (de manière autonome) dans un
@@ -2409,17 +2404,35 @@ document.
 \item Les noms de commandes LaTeX peuvent apparaître \emph{avec} ou \emph{sans}
 la contre-oblique (ex. : |detected-commands = { \emph , textbf }|).
 
-\item Ces commandes doivent être des commandes LaTeX à un seul argument obligatoire entre
-accolades (et ces accolades doivent apparaître explicitement dans le listing).
-
 \item Ces commandes doivent être des commandes qui s'exécutent en mode horizontal de LaTeX
 (à l'intérieur d'une ligne de code).
 
-\item Ces commandes doivent être \textbf{protégées}\footnote{On rappelle que, par défaut,
-  |\NewDocumentCommand| crée des commandes protégées au contraire de la commande
-  historique |\newcommand| de LaTeX (et de |\def| de TeX).} contre le développement au
-sens de TeX (car la commande |\piton| développe son argument avant de le passer à Lua pour
-analyse syntaxique).
+\item Ces commandes doivent être \textbf{protégées}\footnote{La méthode la plus
+  recommandable pour définir de nouelles commandes protégées est la commande
+  |\NewDocumentCommand|}. contre le développement au sens de TeX (car la
+commande |\piton| développe son argument avant de le passer à Lua pour analyse
+syntaxique).
+
+\item Ces commandes doivent être des commandes LaTeX à un seul argument obligatoire entre
+accolades (ces accolades doivent apparaître explicitement dans le listing).
+
+\item \colorbox{yellow!50}{\textbf{Nouveau 4.15}}
+
+\nobreak
+Dans le cas où la classe Beamer est utilisée, ces commandes peuvent être des
+commandes à un argument obligatoire (comme précédemment) mais acceptant aussi un
+premier argument entre chevrons pour les spécifications de transparents.
+
+\smallskip
+\emph{Exemple}
+
+\nobreak
+On sait que la classe Beamer redéfinit la commande |\textbf| (entre autres) pour
+en faire une commande \emph{overlay-aware}.
+
+De ce fait, avec le réglage |\PitonOptions{detected-commands = \textbf}|, il
+devient possible d'écrire |\textbf<2>{x=3}| directement dans un environnement
+|{Piton}| et la mise en gras ne sera effectuée que sur le deuxième transparent.
 \end{itemize}
 
 \medskip
@@ -2717,7 +2730,6 @@ ou aussi
 
 \subsubsection{Commandes de Beamer reconnues dans \{Piton\} et \textbackslash PitonInputFile}
 
-\index{detected-beamer-commands}
 
 Quand \pkg{piton} est utilisé dans la classe \cls{beamer}, les commandes suivantes de
 \cls{beamer} (classées selon leur nombre d'arguments obligatoires) sont directement
@@ -2729,10 +2741,7 @@ commande |\PitonInputFile|, même si c'est sans doute moins utile).
 aussi utiliser |\pause| dans un «commentaire LaTeX», c'est-à-dire en écrivant 
 |#> \pause|. Ainsi, si le code Python est copié, il est   interprétable par Python.} ;  
 \item un argument obligatoire : |\action|, |\alert|, |\invisible|, |\only|, |\uncover| et
-|\visible| ; \newline 
-La clé \Definition{detected-beamer-commands} permet de rajouter à cette liste de nouveaux
-noms de commandes (les noms de commandes ne doivent \emph{pas} être précédés de la
-contre-oblique) ;  
+|\visible| ; 
 \item deux arguments obligatoires : |\alt| ;
 \item trois arguments obligatoires : |\temporal|.
 \end{itemize}
@@ -2777,6 +2786,12 @@ def string_of_list(l):
 \medskip
 Dans cet exemple, les accolades des deux chaînes de caractères Python |"{"| et
   |"}"| sont correctement interprétées (sans aucun caractère d'échappement).
+
+
+\bigskip
+En sus des commandes précédentes, il est possible d'utiliser les clés
+|detected-commands| et |raw-detected-commands| pour demander à \pkg{piton} de détecter
+des commandes avec la syntaxe |\commande<...>{...}|. 
 
 
 \bigskip
@@ -3462,7 +3477,7 @@ détectées» sont des commandes à un seul argument mais on pourra utiliser
 \nobreak
 \begin{footnotesize}
 \begin{Verbatim}
-\PitonOptions{raw-detected-commands = rowcolor} % dans le préambule
+\PitonOptions{raw-detected-commands = \rowcolor} % dans le préambule
 \end{Verbatim}
 \end{footnotesize}
 
@@ -3636,7 +3651,7 @@ def carré(x):
 def carré(x):
     """Calcule le carré de x"""
     return x*x
-...    
+ ...    
 def carré(x):
     """Calcule le carré de x"""
     return x*x
@@ -3925,7 +3940,7 @@ valeurs renvoyées par Python (et de ce qui a été demandé d'être affiché av
 Il est ensuite possible de passer cela à un environnement |{Piton}| qui va faire un
 coloriage syntaxique et mettre sur fond grisé les lignes correspondant aux instructions
 fournies à l'interpréteur Python (la couleur de ce fond est réglable avec la clé
-|prompt-background-color| dont la valuer initiale est |gray!15|).
+|prompt-background-color| dont la valeur initiale est |gray!15|).
 
 
 \medskip

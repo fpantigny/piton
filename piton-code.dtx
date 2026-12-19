@@ -60,12 +60,12 @@
 % \iffalse
 %<*STY>
 % \fi
-\def\PitonFileVersion{4.14x}
-\def\PitonFileDate{2026/11/29}
+\def\PitonFileVersion{4.15}
+\def\PitonFileDate{2026/12/19}
 % \iffalse
 %</STY>
 %<*LUA>
-piton_version = "4.14x" -- 2026/11/29
+piton_version = "4.15" -- 2026/12/19
 %</LUA>
 %\fi
 %
@@ -883,20 +883,36 @@ piton_version = "4.14x" -- 2026/11/29
 % In the environments |{Piton}| the command |\rowcolor| will be linked to the
 % following one.
 %    \begin{macrocode}
-\NewDocumentCommand { \@@_rowcolor:n } { o m }
+\bool_if:NTF \g_@@_beamer_bool
   {
-    \tl_gset:ce
-      { g_@@_color_ \int_eval:n { \g_@@_line_int + 1 } _ tl }
-      { \tl_if_novalue:nTF { #1 } { #2 } { [ #1 ] { #2 } } }
-    \bool_gset_true:N \g_@@_rowcolor_inside_bool 
-  }
+    \NewDocumentCommand { \@@_rowcolor:n } { d < > o m }
+      {
+        \tl_if_novalue:nF { #1 } { \only < #1 > }
+        { \@@_rowcolor_i:nn { #2 } { #3 } } 
+      }
 %    \end{macrocode}
 %
 % In the command |piton| (in fact in |\@@_piton_standard| and |\@@_piton_verbatim|,
 % the command |\rowcolor| will be linked to the following one (in order to nullify
 % its effect).
 %    \begin{macrocode}
-\NewDocumentCommand { \@@_noop_rowcolor } { o m } { }
+    \NewDocumentCommand { \@@_noop_rowcolor } { d < > o m } { }
+  }
+  {
+    \NewDocumentCommand { \@@_rowcolor:n } { o m }
+      { \@@_rowcolor_i:nn { #1 } { #2 } }
+    \NewDocumentCommand { \@@_noop_rowcolor } { o m } { }    
+  }
+%    \end{macrocode}
+%
+%    \begin{macrocode}
+\cs_new_protected:Npn \@@_rowcolor_i:nn #1 #2
+  {
+    \tl_gset:ce
+      { g_@@_color_ \int_eval:n { \g_@@_line_int + 1 } _ tl }
+      { \tl_if_novalue:nTF { #1 } { #2 } { [ #1 ] { #2 } } }
+    \bool_gset_true:N \g_@@_rowcolor_inside_bool 
+  }
 %    \end{macrocode}
 % 
 % \bigskip
@@ -1055,6 +1071,18 @@ piton_version = "4.14x" -- 2026/11/29
     \clist_map_inline:Nn \l_tmpa_clist
       { \clist_put_right:Ne \l_tmpb_clist { \@@_retrieve_backslash:n { ##1 } } }
     \clist_put_right:No \l_@@_raw_detected_commands_clist \l_tmpb_clist 
+  }
+%    \end{macrocode}
+%
+% \bigskip
+%    \begin{macrocode}
+\cs_new_protected:Npn \@@_detected_beamer_commands:n #1
+  {
+    \clist_set:Nn \l_tmpa_clist { #1 }
+    \clist_clear:N \l_tmpb_clist
+    \clist_map_inline:Nn \l_tmpa_clist
+      { \clist_put_right:Ne \l_tmpb_clist { \@@_retrieve_backslash:n { ##1 } } }
+    \clist_put_right:No \l_@@_beamer_commands_clist \l_tmpb_clist 
   }
 %    \end{macrocode}
 % 
@@ -1533,7 +1561,7 @@ piton_version = "4.14x" -- 2026/11/29
 % is in force). We need to use a |\kern| (in fact |\par\kern...|) and not a
 % |\vskip| because page breaks should \emph{not} be allowed on that kern.
 %    \begin{macrocode}
-    \kern -2.5 pt 
+    \dim_vertical:n { -2.5 pt } % \kern -2.5 pt 
 %    \end{macrocode}
 % Now, we control page breaks after the paragraph. 
 %    \begin{macrocode}
@@ -1722,7 +1750,7 @@ piton_version = "4.14x" -- 2026/11/29
     raw-detected-commands .usage:n = preamble , 
     detected-beamer-commands .code:n = 
       \@@_error_if_not_in_beamer:
-      \clist_put_right:Nn \l_@@_beamer_commands_clist { #1 } ,
+      \@@_detected_beamer_commands:n { #1 } ,
     detected-beamer-commands .value_required:n = true , 
     detected-beamer-commands .usage:n = preamble , 
     detected-beamer-environments .code:n = 
@@ -1820,6 +1848,9 @@ piton_version = "4.14x" -- 2026/11/29
     split-separation .value_required:n = true ,
     split-separation .initial:n = \vspace { \baselineskip } \vspace { -1.25pt } ,
 
+%    \end{macrocode}
+% The following key is deprecated.
+%    \begin{macrocode}
     add-to-split-separation .meta:n = { split-separation+ = #1 } ,    
  
     marker .code:n = 
@@ -1861,7 +1892,8 @@ piton_version = "4.14x" -- 2026/11/29
 % to require a background for these lines of code (and the other lines of code
 % will have the standard background color specified by |background-color|).
 %    \begin{macrocode}
-    prompt-background-color .tl_set:N         = \l_@@_prompt_bg_color_tl ,
+    prompt-background-color .code:n =
+      \tl_set:Nn \l_@@_prompt_bg_color_tl { #1 },
     prompt-background-color .value_required:n = true ,
     prompt-background-color .initial:n        = gray!15 , 
 %    \end{macrocode}
@@ -2387,18 +2419,22 @@ piton_version = "4.14x" -- 2026/11/29
 %    \end{macrocode}
 %    
 %    \begin{macrocode}
+    \group_begin: % added 2026-12-16
+      \cs_set_eq:NN \protect \exp_not:
+      \tl_gset:Ne \g_tmpa_tl { #1 }
+    \group_end:
     \tl_set:Ne \l_tmpa_tl 
       { 
-        \lua_now:e 
+        \lua_now:e
           { piton.ParseBis('\l_piton_language_str',token.scan_string()) }
-          { #1 } 
+          { \g_tmpa_tl } 
       }
     \bool_if:NTF \l_@@_show_spaces_bool
       { \tl_replace_all:NVn \l_tmpa_tl \c_catcode_other_space_tl { ␣ } } % U+2423
       {
         \bool_if:NT \l_@@_break_lines_in_piton_bool
 %    \end{macrocode}
-% With the following line, the spaces of catacode 12 (which were not breakable)
+% With the following line, the spaces of catcode 12 (which were not breakable)
 % are replaced by |\space|, and, thus, become breakable.
 %    \begin{macrocode}
           { \tl_replace_all:NVn \l_tmpa_tl \c_catcode_other_space_tl \space }
@@ -5336,30 +5372,59 @@ end
 % The following Lua function will compute the \text{lpeg} |DetectedCommands|
 % which is a \textsc{lpeg} with captures.
 %    \begin{macrocode}
-local Compute_DetectedCommands
-function Compute_DetectedCommands ( lang , braces ) return 
-  Ct ( 
-       Cc "Open" 
-        * C ( detectedCommands * space ^ 0 * P "{" ) 
-        * Cc "}" 
-     ) 
-   * ( braces 
-       / ( function ( s ) 
-             if s ~= '' then return 
-               LPEG1[lang] : match ( s ) 
-             end
-           end ) 
-     )
-   * P "}" 
-   * Ct ( Cc "Close" ) 
-end
+local Compute_DetectedCommands                                           
+if piton.beamer then -- added 2026-12-16
+  function Compute_DetectedCommands ( lang , braces ) return 
+    Ct ( 
+         Cc "Open" 
+          * C ( detectedCommands
+                * space ^ 0
+                * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
+                * "{" ) 
+          * Cc "}" 
+       )         
+     * ( braces 
+         / ( function ( s ) 
+               if s ~= '' then return 
+                 LPEG1[lang] : match ( s ) 
+               end
+             end ) 
+       )
+     * P "}" 
+     * Ct ( Cc "Close" ) 
+  end
+else
+  function Compute_DetectedCommands ( lang , braces ) return 
+    Ct ( 
+         Cc "Open" 
+          * C ( detectedCommands * space ^ 0 * "{" ) 
+          * Cc "}" 
+       ) 
+     * ( braces /
+          ( function ( s ) if s ~= '' then return LPEG1[lang] : match ( s ) end end ) 
+       )
+     * P "}" 
+     * Ct ( Cc "Close" ) 
+  end
+end 
 %    \end{macrocode}
 %
 %    \begin{macrocode}
 local Compute_RawDetectedCommands
-function Compute_RawDetectedCommands ( lang , braces ) return 
-  Ct ( C ( rawDetectedCommands * space ^ 0 * P "{" * braces * P "}" ) )
-end
+if piton.beamer then -- added 2026-12-15
+  function Compute_RawDetectedCommands ( lang , braces ) return 
+    Ct ( C ( rawDetectedCommands
+             * space ^ 0
+             * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
+             * "{" * braces * "}"
+           )
+       )
+  end
+else
+  function Compute_RawDetectedCommands ( lang , braces ) return 
+    Ct ( C ( rawDetectedCommands * space ^ 0 * "{" * braces * "}" ) )
+  end
+end 
 %    \end{macrocode}
 %
 % \bigskip
@@ -5421,7 +5486,7 @@ local Beamer = P ( false )
 % for each computer language.
 %
 % According to our conventions, the \textsc{lpeg} |Beamer|, with its name in
-% PascalCase does captures.
+% PascalCase, does captures.
 %    \begin{macrocode}
 local Compute_Beamer
 function Compute_Beamer ( lang , braces ) 
@@ -5430,12 +5495,12 @@ function Compute_Beamer ( lang , braces )
 % \smallskip
 % We will compute in |lpeg| the \textsc{lpeg} that we will return.
 %    \begin{macrocode}
-  local lpeg = L ( P [[\pause]] * ( "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1 ) 
+  local lpeg = L ( P [[\pause]] * ( P "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1 ) 
   lpeg = lpeg + 
       Ct ( Cc "Open" 
             * C ( beamerCommands
-                  * ( "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1 
-                  * P "{" 
+                  * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1 
+                  * "{" 
                 ) 
             * Cc "}" 
          ) 

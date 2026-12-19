@@ -134,7 +134,7 @@ Here is an example of code typeset by \pkg{piton}, with the environment |{Piton}
 
 \bigskip
 
-   \begin{Piton}
+\begin{Piton}
 from math import pi
 
 def arctan(x,n:int=10):
@@ -151,8 +151,8 @@ def arctan(x,n:int=10):
         s = 0
         for k in range(n):
             s += (-1)**k/(2*k+1)*x**(2*k+1)
-        return s 
-   \end{Piton}
+        return s
+\end{Piton}
 
 
 \medskip
@@ -164,6 +164,12 @@ The name of this extension (\pkg{piton}) has been chosen arbitrarily by
 reference to the pitons used by the climbers in mountaineering.
 
 
+\medskip
+Note that the character \emph{quote} (U+0027 : \verb|'|) is never transformed by
+\pkg{piton} in an apostrophe U+2019. There is no point loading the package
+\pkg{upquote}.
+
+
 \section{Installation}
 
 The package \pkg{piton} is contained in two files: |piton.sty| and |piton.lua|
@@ -172,16 +178,7 @@ The package \pkg{piton} is contained in two files: |piton.sty| and |piton.lua|
 find them, for instance in a |texmf| tree. However, the best is to install
 \pkg{piton} with a TeX distribution such as MiKTeX, TeX Live or MacTeX.
 
-\medskip
-Note that the character \emph{quote} (U+0027 : \verb|'|) is never transformed by
-\pkg{piton} in an apostrophe U+2019. There is no point loading the package
-\pkg{upquote}.
 
-\section{Use of the package}
-
-The package \pkg{piton} must be used with \textbf{LuaLaTeX exclusively}: if
-another LaTeX engine (|latex|, |pdflatex|, |xelatex|,\dots ) is used, a fatal
-error will be raised.
 
 \subsection{Loading the package}
 
@@ -191,6 +188,19 @@ The package \pkg{piton} should be loaded by: |\usepackage{piton}|.
 The package \pkg{piton} uses and \emph{loads} the package \pkg{xcolor}. It
 does not use any exterior program.
 
+
+\section{Use of the package}
+
+The package \pkg{piton} must be used with \textbf{LuaLaTeX exclusively}: if
+another LaTeX engine (|latex|, |pdflatex|, |xelatex|,\dots ) is used, a fatal
+error will be raised.
+
+\medskip
+\indexcommand{PitonOptions}
+A command \DefinitionCommand{PitonOptions} is provided to fix the options
+(the scope of the options fixed by this command is the current TeX group: they
+are semi-global). For these options, \pkg{piton} uses the system
+\pkg{l3keys} of LaTeX~3.
 \subsection{Choice of the computer language}
 
 The package \pkg{piton} supports two kinds of languages:
@@ -383,11 +393,6 @@ surprise, these instructions are not used for the so-called ``LaTeX comments'').
 The initial value is |\ttfamily| and, thus, \pkg{piton} uses by default the
 current monospace font.
 
-The key |font-command| has also an ``additive syntax''. That means that it's
-possible to write |font-command +=| $\langle$\textsl{instructions}$\rangle$
-and the tokens $\langle$\textsl{instructions}$\rangle$ will be added
-on the right of the current value of the parameter.
-
 In that case, the new formating instructions are added at the right of the current
 value of the parameter.
 
@@ -465,11 +470,6 @@ end} of the list, a LaTeX command with one argument, such as, for example,
 |\fbox|. 
 
 The initial value is |\footnotesize\color{gray}|.
-
-The key |font-command| has also an ``additive syntax''. That means that it's
-possible to write |format +=| $\langle$\textsl{instructions}$\rangle$
-and the tokens $\langle$\textsl{instructions}$\rangle$ will be added
-on the right of the current value of the parameter.
 
 \item The key \Definition{line-numbers/position} specifies the position of the
 numbers. Two values are possible: |left| and |right|. The initial value is
@@ -1945,7 +1945,7 @@ We illustrate that point with the following code (the current environment
 def square(x):
     """Computes the square of x"""
     return x*x
-...
+  ...
 def square(x):
     """Computes the square of x"""
     return x*x
@@ -1999,7 +1999,6 @@ def square(x):
 \index{split-on-empty-lines}
 \label{split-on-empty-lines}
 \index{split-separation}
-\index{add-to-split-separation}
 
 The extension \pkg{piton} provides the key \Definition{split-on-empty-lines},
 which should not be confused with the key |splittable-on-empty-lines|
@@ -2026,10 +2025,7 @@ empty line in the final \textsc{pdf} (this vertical space is deleted when it
 occurs on a page break). If the key |background-color| is in force, no
 background color is added to that empty line.
 
-\item In fact, the extension \pkg{piton} provides also the key
-\Definition{split-separation~+} to add elements on the right of the parameter
-|split-separation|. The name of that key contains a space in order to be able
-to write, for example, |split-separation += \hrule|.
+\item Typical example of use: |split-separation += \hrule|.
 \end{itemize}
 
 
@@ -2357,16 +2353,35 @@ directly by \pkg{piton}.
 \item The names of the LaTeX commands may appear \emph{with} or \emph{without}
 the leading backslash (eg. |detected-commands = { \emph, textbf }|).
 
+\item These commands must be LaTeX commands with execution in the horizontal mode
+of LaTeX (within a line of code).
+
+\item These commands must be \textbf{protected}\footnote{The recommended way for
+  the creation of protected commands is \texttt{\textbackslash NewDocumentCommand}.}
+against expansion in the TeX sens (because the command |\piton| expands its arguments before
+throwing it to Lua for syntactic analysis).
+
 \item These commands must be LaTeX commands with only one (mandatory) argument
 between braces (and these braces must appear explicitly in the computer
-listing). 
+listing).
 
-\item These commands must be \textbf{protected}\footnote{We recall that the
-command \texttt{\textbackslash NewDocumentCommand} creates protected commands,
-unlike the historical LaTeX command \texttt{\textbackslash newcommand} (and
-unlike the command \texttt{\textbackslash def} of TeX).} against expansion in
-the TeX sens (because the command |\piton| expands its arguments before
-throwing it to Lua for syntactic analysis).
+\item \colorbox{yellow!50}{\bfseries New 4.15}
+
+\nobreak
+When the class Beamer is used, it's also possible to declare in
+|detected-commands| some commands which take in as arguments one mandatory argument
+(as previously) but also a first optional argument between angular brackets for
+the specifications of overlays of Beamer.
+
+\smallskip
+\emph{Exemple}
+
+\nobreak
+In the class Beamer, the command |\textbf| is redefined and becomes
+\emph{overlay-aware}. Hence, with the tuning
+|\PitonOptions{detected-commands = \textbf}|, it's possible to write,
+for example, |\textbf<2>{x=3}| in an environment |{Piton}| and the bold face
+will be applied only on the second overlay.
 \end{itemize}
 
 \bigskip
@@ -2664,7 +2679,6 @@ and
 
 \subsubsection{Commands of Beamer allowed in \{Piton\} and \textbackslash PitonInputFile}
 
-\index{detected-beamer-commands}
 
 When \pkg{piton} is used in the class \cls{beamer}, the following commands of
 \cls{beamer} (classified upon their number of arguments) are automatically
@@ -2676,10 +2690,7 @@ also  possible to use the command |\pause| in a ``LaTeX
 comment'', that is to say by writing |#> \pause|. By
 this way, if the code is copied, it's still executable}.  ;
 \item one mandatory argument : |\action|, |\alert|, |\invisible|, |\only|,
-|\uncover| and |\visible| ; \newline
-% It's possible to add new commands to that list with the key
-\Definition{detected-beamer-commands} (the names of the commands must
-\emph{not} be preceded by a backslash). 
+|\uncover| and |\visible| ; 
 \item two mandatory arguments : |\alt| ; 
 \item three mandatory arguments  : |\temporal|.
 \end{itemize}
@@ -2721,7 +2732,10 @@ def string_of_list(l):
 In the previous example, the braces in the Python strings |"{"| and |"}"| are
 correctly interpreted (without any escape character).
 
-
+\bigskip
+Besides the previous commands, it's possible to use the keys |detected-commands|
+and |raw-detected-commands| in order the detection of commands with a syntax of the form
+|\command<...>{...}|.
 
 
 \bigskip
@@ -3405,7 +3419,7 @@ allowed.
 \bigbreak
 \begin{footnotesize}
 \begin{Verbatim}
-\PitonOptions{raw-detected-commands = rowcolor} % in the preamble
+\PitonOptions{raw-detected-commands = \rowcolor} % in the preamble
 \end{Verbatim}
 \end{footnotesize}
 
@@ -3581,7 +3595,7 @@ def square(x):
 def square(x):
     """Computes the square of x"""
     return x*x
-...    
+ ...    
 def square(x):
     """Computes the square of x"""
     return x*x
@@ -4441,6 +4455,12 @@ on the \textsc{svn} server of TeX Live:
 \small
 \nolinkurl{https://tug.org/svn/texlive/trunk/Master/texmf-dist/tex/lualatex/piton/piton.sty}
 }
+
+\subsection*{Changes between versions 4.14 and 4.15}
+
+When the class Beamer is used, the commands listed in |detected-commands| and
+|row-detected-commands| may accept the optional argument for the overlays (between angular
+brakets |<| and |>|).
 
 \subsection*{Changes between versions 4.13 and 4.14}
 

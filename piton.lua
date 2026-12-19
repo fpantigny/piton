@@ -20,7 +20,7 @@
 -- -------------------------------------------
 -- 
 -- This file is part of the LuaLaTeX package 'piton'.
-piton_version = "4.14x" -- 2026/11/29
+piton_version = "4.15" -- 2026/12/19
 piton.comment_latex = piton.comment_latex or ">"
 piton.comment_latex = "#" .. piton.comment_latex
 piton.write_files = { }
@@ -170,25 +170,54 @@ function Compute_braces ( lpeg_string ) return
     }
 end
 local Compute_DetectedCommands
-function Compute_DetectedCommands ( lang , braces ) return
-  Ct (
-       Cc "Open"
-        * C ( detectedCommands * space ^ 0 * P "{" )
-        * Cc "}"
-     )
-   * ( braces
-       / ( function ( s )
-             if s ~= '' then return
-               LPEG1[lang] : match ( s )
-             end
-           end )
-     )
-   * P "}"
-   * Ct ( Cc "Close" )
+if piton.beamer then -- added 2026-12-16
+  function Compute_DetectedCommands ( lang , braces ) return
+    Ct (
+         Cc "Open"
+          * C ( detectedCommands
+                * space ^ 0
+                * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
+                * "{" )
+          * Cc "}"
+       )
+     * ( braces
+         / ( function ( s )
+               if s ~= '' then return
+                 LPEG1[lang] : match ( s )
+               end
+             end )
+       )
+     * P "}"
+     * Ct ( Cc "Close" )
+  end
+else
+  function Compute_DetectedCommands ( lang , braces ) return
+    Ct (
+         Cc "Open"
+          * C ( detectedCommands * space ^ 0 * "{" )
+          * Cc "}"
+       )
+     * ( braces /
+          ( function ( s ) if s ~= '' then return LPEG1[lang] : match ( s ) end end )
+       )
+     * P "}"
+     * Ct ( Cc "Close" )
+  end
 end
 local Compute_RawDetectedCommands
-function Compute_RawDetectedCommands ( lang , braces ) return
-  Ct ( C ( rawDetectedCommands * space ^ 0 * P "{" * braces * P "}" ) )
+if piton.beamer then -- added 2026-12-15
+  function Compute_RawDetectedCommands ( lang , braces ) return
+    Ct ( C ( rawDetectedCommands
+             * space ^ 0
+             * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
+             * "{" * braces * "}"
+           )
+       )
+  end
+else
+  function Compute_RawDetectedCommands ( lang , braces ) return
+    Ct ( C ( rawDetectedCommands * space ^ 0 * "{" * braces * "}" ) )
+  end
 end
 local Compute_LPEG_cleaner
 function Compute_LPEG_cleaner ( lang , braces ) return
@@ -214,12 +243,12 @@ end
 local Beamer = P ( false )
 local Compute_Beamer
 function Compute_Beamer ( lang , braces )
-  local lpeg = L ( P [[\pause]] * ( "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1 )
+  local lpeg = L ( P [[\pause]] * ( P "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1 )
   lpeg = lpeg +
       Ct ( Cc "Open"
             * C ( beamerCommands
-                  * ( "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
-                  * P "{"
+                  * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
+                  * "{"
                 )
             * Cc "}"
          )
