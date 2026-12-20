@@ -306,9 +306,6 @@
 \bool_new:N \g__piton_rowcolor_inside_bool
 \clist_new:N \l__piton_detected_commands_clist
 \clist_new:N \l__piton_raw_detected_commands_clist
-\clist_new:N \l__piton_beamer_commands_clist
-\clist_set:Nn \l__piton_beamer_commands_clist
-  { uncover, only , visible , invisible , alert , action}
 \clist_new:N \l__piton_beamer_environments_clist
 \clist_set:Nn \l__piton_beamer_environments_clist
   { uncoverenv , onlyenv , visibleenv , invisibleenv , alertenv , actionenv }
@@ -316,11 +313,9 @@
   {
     \newtoks \PitonDetectedCommands
     \newtoks \PitonRawDetectedCommands
-    \newtoks \PitonBeamerCommands
     \newtoks \PitonBeamerEnvironments
     \exp_args:NV \PitonDetectedCommands \l__piton_detected_commands_clist
     \exp_args:NV \PitonRawDetectedCommands \l__piton_raw_detected_commands_clist
-    \exp_args:NV \PitonBeamerCommands \l__piton_beamer_commands_clist
     \exp_args:NV \PitonBeamerEnvironments \l__piton_beamer_environments_clist
   }
 \tl_new:N \g__piton_def_vertical_commands_tl
@@ -350,14 +345,6 @@
     \clist_map_inline:Nn \l_tmpa_clist
       { \clist_put_right:Ne \l_tmpb_clist { \__piton_retrieve_backslash:n { ##1 } } }
     \clist_put_right:No \l__piton_raw_detected_commands_clist \l_tmpb_clist
-  }
-\cs_new_protected:Npn \__piton_detected_beamer_commands:n #1
-  {
-    \clist_set:Nn \l_tmpa_clist { #1 }
-    \clist_clear:N \l_tmpb_clist
-    \clist_map_inline:Nn \l_tmpa_clist
-      { \clist_put_right:Ne \l_tmpb_clist { \__piton_retrieve_backslash:n { ##1 } } }
-    \clist_put_right:No \l__piton_beamer_commands_clist \l_tmpb_clist
   }
 \cs_new_protected:Npn \__piton_vertical_detected_commands:n #1
   {
@@ -788,7 +775,7 @@
     raw-detected-commands .usage:n = preamble ,
     detected-beamer-commands .code:n =
       \__piton_error_if_not_in_beamer:
-      \__piton_detected_beamer_commands:n { #1 } ,
+      \__piton_detected_commands:n { #1 } ,
     detected-beamer-commands .value_required:n = true ,
     detected-beamer-commands .usage:n = preamble ,
     detected-beamer-environments .code:n =

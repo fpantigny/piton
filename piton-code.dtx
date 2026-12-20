@@ -965,11 +965,11 @@ piton_version = "4.15" -- 2026/12/19
 % \bigskip
 % \subsection{Detected commands}
 %
-% There are four keys for ``detected commands and environments'':
-% |detected-commands|, |raw-detected-commands|, |beamer-commands| and
+% There are three keys for ``detected commands and environments'':
+% |detected-commands|, |raw-detected-commands| and
 % |beamer-environments|.
 %
-% In fact, there is also |vertical-detected-commands| but has a special treatment. 
+% In fact, there is also |vertical-detected-commands| but it has a special treatment. 
 %
 % For each of those keys, we keep a clist of the names of such detected
 % commands and environments. For the commands, the corresponding |clist| will
@@ -977,16 +977,13 @@ piton_version = "4.15" -- 2026/12/19
 %
 %    \begin{macrocode}
 \clist_new:N \l_@@_detected_commands_clist
-\clist_new:N \l_@@_raw_detected_commands_clist
-\clist_new:N \l_@@_beamer_commands_clist
-\clist_set:Nn \l_@@_beamer_commands_clist
-  { uncover, only , visible , invisible , alert , action}
+\clist_new:N \l_@@_raw_detected_commands_clist  
 \clist_new:N \l_@@_beamer_environments_clist
 \clist_set:Nn \l_@@_beamer_environments_clist
   { uncoverenv , onlyenv , visibleenv , invisibleenv , alertenv , actionenv }
 %    \end{macrocode}
 % Remark that, since we have used clists, these clists, as token lists are
-% ``purified'': there is no empty component and for each component, there is no
+% ``purified'': there is no empty component and, for each component, there is no
 % space on both sides.
 %
 % \bigskip
@@ -1005,7 +1002,6 @@ piton_version = "4.15" -- 2026/12/19
   { 
     \newtoks \PitonDetectedCommands
     \newtoks \PitonRawDetectedCommands
-    \newtoks \PitonBeamerCommands
     \newtoks \PitonBeamerEnvironments
 %    \end{macrocode}
 % The L3 Programming Layer does \emph{not} support those ``toks registers'' but
@@ -1014,7 +1010,6 @@ piton_version = "4.15" -- 2026/12/19
 %    \begin{macrocode}
     \exp_args:NV \PitonDetectedCommands \l_@@_detected_commands_clist
     \exp_args:NV \PitonRawDetectedCommands \l_@@_raw_detected_commands_clist
-    \exp_args:NV \PitonBeamerCommands \l_@@_beamer_commands_clist
     \exp_args:NV \PitonBeamerEnvironments \l_@@_beamer_environments_clist
   }
 %    \end{macrocode}
@@ -1074,18 +1069,6 @@ piton_version = "4.15" -- 2026/12/19
   }
 %    \end{macrocode}
 %
-% \bigskip
-%    \begin{macrocode}
-\cs_new_protected:Npn \@@_detected_beamer_commands:n #1
-  {
-    \clist_set:Nn \l_tmpa_clist { #1 }
-    \clist_clear:N \l_tmpb_clist
-    \clist_map_inline:Nn \l_tmpa_clist
-      { \clist_put_right:Ne \l_tmpb_clist { \@@_retrieve_backslash:n { ##1 } } }
-    \clist_put_right:No \l_@@_beamer_commands_clist \l_tmpb_clist 
-  }
-%    \end{macrocode}
-% 
 % \bigskip
 %    \begin{macrocode}
 \cs_new_protected:Npn \@@_vertical_detected_commands:n #1
@@ -1750,7 +1733,7 @@ piton_version = "4.15" -- 2026/12/19
     raw-detected-commands .usage:n = preamble , 
     detected-beamer-commands .code:n = 
       \@@_error_if_not_in_beamer:
-      \@@_detected_beamer_commands:n { #1 } ,
+      \@@_detected_commands:n { #1 } ,
     detected-beamer-commands .value_required:n = true , 
     detected-beamer-commands .usage:n = preamble , 
     detected-beamer-environments .code:n = 
@@ -5291,7 +5274,6 @@ local SpaceInString = space * Lc [[ \l_@@_space_in_string_tl ]]
 %    \begin{macrocode}
 local detected_commands = tex.toks.PitonDetectedCommands : explode ( ',' )
 local raw_detected_commands = tex.toks.PitonRawDetectedCommands : explode ( ',' )
-local beamer_commands = tex.toks.PitonBeamerCommands : explode ( ',' )  
 local beamer_environments = tex.toks.PitonBeamerEnvironments : explode ( ',' ) 
 %    \end{macrocode}
 %
@@ -5313,14 +5295,6 @@ end
 local rawDetectedCommands = P ( false ) 
 for _ , x in ipairs ( raw_detected_commands ) do
   rawDetectedCommands = rawDetectedCommands + P ( "\\" .. x ) 
-end 
-%    \end{macrocode}
-%
-%
-%    \begin{macrocode}
-local beamerCommands = P ( false ) 
-for _ , x in ipairs ( beamer_commands ) do
-  beamerCommands = beamerCommands + P ( "\\" .. x ) 
 end 
 %    \end{macrocode}
 %
@@ -5498,7 +5472,10 @@ function Compute_Beamer ( lang , braces )
   local lpeg = L ( P [[\pause]] * ( P "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1 ) 
   lpeg = lpeg + 
       Ct ( Cc "Open" 
-            * C ( beamerCommands
+            * C ( (
+                    P "\\uncover" + "\\only" + "\\visible"  + "\\invisible"
+                    + "\\alert" + "\\action"
+                  )
                   * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1 
                   * "{" 
                 ) 

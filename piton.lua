@@ -134,7 +134,6 @@ local SpaceInString = space * Lc [[ \l__piton_space_in_string_tl ]]
 
 local detected_commands = tex.toks.PitonDetectedCommands : explode ( ',' )
 local raw_detected_commands = tex.toks.PitonRawDetectedCommands : explode ( ',' )
-local beamer_commands = tex.toks.PitonBeamerCommands : explode ( ',' )
 local beamer_environments = tex.toks.PitonBeamerEnvironments : explode ( ',' )
 local detectedCommands = P ( false )
 for _ , x in ipairs ( detected_commands ) do
@@ -143,10 +142,6 @@ end
 local rawDetectedCommands = P ( false )
 for _ , x in ipairs ( raw_detected_commands ) do
   rawDetectedCommands = rawDetectedCommands + P ( "\\" .. x )
-end
-local beamerCommands = P ( false )
-for _ , x in ipairs ( beamer_commands ) do
-  beamerCommands = beamerCommands + P ( "\\" .. x )
 end
 local beamerEnvironments = P ( false )
 for _ , x in ipairs ( beamer_environments ) do
@@ -246,7 +241,10 @@ function Compute_Beamer ( lang , braces )
   local lpeg = L ( P [[\pause]] * ( P "[" * ( 1 - P "]" ) ^ 0 * "]" ) ^ -1 )
   lpeg = lpeg +
       Ct ( Cc "Open"
-            * C ( beamerCommands
+            * C ( (
+                    P "\\uncover" + "\\only" + "\\visible"  + "\\invisible"
+                    + "\\alert" + "\\action"
+                  )
                   * ( P "<" * ( 1 - P ">" ) ^ 0 * ">" ) ^ -1
                   * "{"
                 )

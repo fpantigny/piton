@@ -15,9 +15,9 @@
     end-escape = ? ,
     begin-escape-math = \( , 
     end-escape-math = \) ,
-    detected-commands =  { \highLight , \footnote , \emph , \textsl , \textbackslash } ,
+    detected-commands =  { \highLight , \emph , \textsl , \textbackslash } ,
     vertical-detected-commands = \newpage ,
-    raw-detected-commands = { \NomTable , \rowcolor } ,
+    raw-detected-commands = { \NomTable , \rowcolor , \footnote } ,
   }
 
 
@@ -149,7 +149,7 @@ fait en utilisant la bibliothèque Lua LPEG.
 \end{abstract}
 
 
-\section{Présentation}
+ \section{Présentation}
 
 
 
@@ -235,8 +235,9 @@ utilisé, une erreur fatale sera levée.
 \indexcommand{PitonOptions}
 Une commande \DefinitionCommand{PitonOptions} est fournie pour régler les
 options (la portée des options fixées par cette commande est le groupe TeX
-courant : elles sont semi-globales). Pour ces options, \pkg{piton} utilise
-le système de clés \pkg{l3keys} de LaTeX 3.
+courant : elles sont semi-globales). Pour ces options, \pkg{piton} utilise le
+système de clés \pkg{l3keys} de LaTeX 3. La nouvelle syntaxe additive |+=|
+(ajoutée dans LateX 3 en novembre 2026) est donc le plus souvent utilisable.
 
 \subsection{Choix du langage informatique}
 
@@ -737,7 +738,9 @@ instructions LaTeX de formatage correspondantes.
 Ces instructions LaTeX doivent être des instructions de formatage du type de |\bfseries|,
 |\slshape|, |\color{...}|, etc. (les commandes de ce type sont parfois
 qualifiées de \emph{semi-globales}). Il est aussi possible de mettre, \emph{à la fin de la liste
-  d'instructions}, une commande LaTeX prenant exactement un argument (obligatoire).
+  d'instructions}, une commande LaTeX prenant exactement un argument (obligatoire). Il est
+également possible d'utiliser la commande |\rowcolor| fournie par \pkg{piton}
+(cf.~p.~\pageref{rowcolor}).
 
 \bigskip
 Voici un exemple qui change le style utilisé pour le nom d'une fonction Python, au moment
@@ -820,59 +823,6 @@ Cette notion de globalité n'a pas de rapport avec la notion de liaison locale d
 
 \medskip
 Les styles fournis par défaut par \pkg{piton} sont tous définis globalement.
-
-
-\bigskip
-\subsubsection{La commande \textbackslash rowcolor}
-
-\label{rowcolor}
-\indexcommand{rowcolor}
-
-\nobreak
-\medskip
-L'extension \pkg{piton} fournit la commande \DefinitionCommand{rowcolor} qui impose un
-fond coloré à la ligne courante (\emph{toute la ligne} et pas seulement la partie
-contenant du texte) et que l'on peut utiliser dans les styles.
-
-\smallskip
-La commande |\rowcolor| a une syntaxe similaire à la commande classique |\color|. Par
-exemple, il est possible d'écrire |\rowcolor[rgb]{0.8,1,0.8}|.
-
-\smallskip
-La commande |\rowcolor| est protégée contre le développement TeX.
-
-\smallskip
-Voici un exemple pour le langage Python où on modifie le style |String.Doc|
-des \emph{documentation strings} pour avoir un fond coloré gris.
-
-
-\medskip
-% Ici, ne pas utiliser {Code}
-\begin{Verbatim}
-~emphase#\SetPitonStyle{String.Doc = \rowcolor{gray!15}\color{black!80}}@
-\begin{Piton}[width=min]
-def square(x):
-    """Calcule le carré de x
-       Deuxième ligne de la documentation"""
-    return x*x
-\end{Piton}
-\end{Verbatim}
-
-
-\bigskip
-\begingroup
-\SetPitonStyle{String.Doc = \rowcolor{gray!15}\color{black!80}}
-\begin{Piton}[width=min]
-def square(x):
-    """Calcule le carré de x
-       Deuxième ligne de la documentation"""
-    return x*x
-\end{Piton}
-\endgroup
-
-\bigskip
-Si la commande |\rowcolor| apparaît (via un style de \pkg{piton}) dans une commande
-|\piton|, elle est sans effet (comme on s'en doute).
 
 
 \bigskip
@@ -983,7 +933,6 @@ Cette commande a la même syntaxe que la commande classique
 Il existe aussi les commandes suivantes similaires à celles de LaTeX3 :
 \DefinitionCommand{RenewPitonEnvironment},
 \DefinitionCommand{DeclarePitonEnvironment} et \DefinitionCommand{ProvidePitonEnvironment}.
-
 
 
 \bigskip
@@ -2401,17 +2350,15 @@ noms de commandes LaTeX qui seront directement détectées par \pkg{piton}.
 \item Cette clé |detected-commands| ne peut être utilisée que dans le préambule du
 document.
 
-\item Les noms de commandes LaTeX peuvent apparaître \emph{avec} ou \emph{sans}
-la contre-oblique (ex. : |detected-commands = { \emph , textbf }|).
 
 \item Ces commandes doivent être des commandes qui s'exécutent en mode horizontal de LaTeX
 (à l'intérieur d'une ligne de code).
 
-\item Ces commandes doivent être \textbf{protégées}\footnote{La méthode la plus
-  recommandable pour définir de nouelles commandes protégées est la commande
-  |\NewDocumentCommand|}. contre le développement au sens de TeX (car la
-commande |\piton| développe son argument avant de le passer à Lua pour analyse
-syntaxique).
+\item Ces commandes doivent être des commandes «protégées» (au sens de LaTeX)
+car la commande |\piton|, utilisée avec sa syntaxe standard, \emph{développe}
+son argument avant de le passer à Lua pour analyse syntaxique.\footnote{La
+  méthode la recommandée pour définir de nouvelles commandes protégées est la
+  commande |\NewDocumentCommand|.}
 
 \item Ces commandes doivent être des commandes LaTeX à un seul argument obligatoire entre
 accolades (ces accolades doivent apparaître explicitement dans le listing).
@@ -2437,12 +2384,13 @@ devient possible d'écrire |\textbf<2>{x=3}| directement dans un environnement
 
 \medskip
 Dans l'exemple suivant, qui est une programmation récursive en C de la
-factorielle, on décide de surligner en jaune l'appel récursif. La commande
-|\highLight| de \pkg{lua-ul}\footnote{L'extension \pkg{lua-ul} requiert
-  elle-même l'extension \pkg{luacolor}.} permet de le faire facilement.
+factorielle, on surligne en jaune l'appel récursif en utilisant la
+commande |\highLight| de \pkg{lua-ul}.
 
+\smallskip
 \begin{footnotesize}
 \begin{Verbatim}
+\usepackage{luacolor,lua-ul}                  % dans le préambule
 \PitonOptions{~emphase#detected-commands@ = \highLight} % dans le préambule
 \end{Verbatim}
 \end{footnotesize}
@@ -2704,7 +2652,7 @@ Quand l'extension \pkg{piton} est utilisée dans la classe
   |beamer| au chargement de \pkg{piton} : |\usepackage[beamer]{piton}|}, le comportement
 de \pkg{piton} est légèrement modifié, comme décrit maintenant.
 
-\subsubsection{\{Piton\} et \textbackslash PitonInputFile sont ``overlay-aware''}
+\subsubsection{\texttt{\{Piton\}} et \texttt{\textbackslash PitonInputFile} sont \emph{overlay-aware}}
 
 Quand \pkg{piton} est utilisé avec Beamer, la command |\PitonInputFile| et
 l'environnement |{Piton}| (mais pas les environnements créés par
@@ -2728,7 +2676,7 @@ ou aussi
 
 
 
-\subsubsection{Commandes de Beamer reconnues dans \{Piton\} et \textbackslash PitonInputFile}
+\subsubsection{Commandes de Beamer reconnues dans \texttt{\{Piton\}} et \texttt{\textbackslash PitonInputFile}}
 
 
 Quand \pkg{piton} est utilisé dans la classe \cls{beamer}, les commandes suivantes de
@@ -2791,11 +2739,11 @@ Dans cet exemple, les accolades des deux chaînes de caractères Python |"{"| et
 \bigskip
 En sus des commandes précédentes, il est possible d'utiliser les clés
 |detected-commands| et |raw-detected-commands| pour demander à \pkg{piton} de détecter
-des commandes avec la syntaxe |\commande<...>{...}|. 
+des commandes qui respectent la syntaxe |\commande<...>{...}|. 
 
 
 \bigskip
-\subsubsection{Environnements de Beamer reconnus dans \{Piton\} et \textbackslash PitonInputFile}
+\subsubsection{Environnements de Beamer reconnus dans \texttt{\{Piton\}} et \texttt{\textbackslash PitonInputFile}}
 
 Quand \pkg{piton} est utilisé dans la classe \pkg{beamer}, les environnements suivants de
 Beamer sont directement reconnus dans les environnements |{Piton}| (ainsi que dans les
@@ -2838,8 +2786,8 @@ def carré(x):
 
 
 \vspace{1cm} 
-\textbf{Remarque à propos de la commande \textbackslash alert et de
-  l'environnement \{alertenv\} de Beamer}
+\textbf{Remarque à propos de la commande \texttt{\textbackslash alert} et de
+  l'environnement \texttt{\{alertenv\}} de Beamer}
 
 \nobreak
 \smallskip
@@ -2862,6 +2810,13 @@ Voici un code qui effectuera ce travail en mettant un fond jaune. Ce code utilis
 commande |\@highLight| de l'extension \pkg{lua-ul} (cette extension nécessite elle-même
 l'extension \pkg{luacolor}).
 
+\bigskip
+\begin{footnotesize}
+\begin{Verbatim}
+\usepackage{luacolor,lua-ul} % dans le préambule
+\end{Verbatim}
+\end{footnotesize}
+
 \begingroup
 \fvset{commandchars=\~\#\+,formatcom=\color{gray}}
 \begin{Verbatim}
@@ -2876,6 +2831,177 @@ l'extension \pkg{luacolor}).
 Ce code redéfinit localement l'environnement |{alertenv}| à l'intérieur de l'environnement
 |{Piton}| (on rappelle que la commande |\alert| s'appuie sur cet environnement
 |{alertenv}|).
+
+\bigskip
+\subsection{La commande \texttt{\textbackslash rowcolor}}
+
+\label{rowcolor}
+\indexcommand{rowcolor}
+
+L'extension \pkg{piton} fournit la commande \DefinitionCommand{rowcolor} qui
+impose un fond coloré à la ligne courante (\emph{toute la ligne} et pas
+seulement la partie contenant du texte). Comme attendu Cette commande est une
+commande \emph{protégée} (au sens de LaTeX).
+
+\medskip
+Il y a essentiellement deux manières d'utiliser cette commande |\rowcolor| :
+\begin{itemize}
+\item dans un style de \pkg{piton} ;
+\item directement dans un listing.
+\end{itemize}
+
+\subsubsection{Dans un style de piton}
+
+On peut utiliser la commande |\rowcolor| dans un style de \pkg{piton} (défini par
+|\SetPitonStyle|).
+
+\medskip
+La commande |\rowcolor| a une syntaxe similaire à la commande
+classique |\color|. Par exemple, il est possible d'écrire |\rowcolor[rgb]{0.8,1,0.8}|.
+Néanmoins, dans l'exemple suivant, on écrit simplement |\rowcolor{gray!15}|.
+
+\medskip
+Voici un exemple pour le langage Python où on modifie le style |String.Doc|
+des \emph{documentation strings} pour leur donner un fond coloré gris.
+
+
+\medskip
+% Ici, ne pas utiliser {Code}
+\begin{Verbatim}
+~emphase#\SetPitonStyle{String.Doc = \rowcolor{gray!15}\color{black!80}}@
+\begin{Piton}[width=min]
+def square(x):
+    """Calcule le carré de x
+       Deuxième ligne de la documentation"""
+    return x*x
+\end{Piton}
+\end{Verbatim}
+
+
+\bigskip
+\begingroup
+\SetPitonStyle{String.Doc = \rowcolor{gray!15}\color{black!80}}
+\begin{Piton}[width=min]
+def square(x):
+    """Calcule le carré de x
+       Deuxième ligne de la documentation"""
+    return x*x
+\end{Piton}
+\endgroup
+
+\bigskip
+Si la commande |\rowcolor| apparaît (via un style de \pkg{piton}) dans une commande
+|\piton|, elle est sans effet (comme on s'en doute).
+
+
+
+\subsubsection{Utilisation directe dans un listing}
+
+Il est également possible d'utiliser la commande |\rowcolor| directement dans
+un listing pour surligner une ou plusieurs lignes de code.
+
+\medskip
+Pour qu'elle soit reconnue par \pkg{piton} comme une instruction LaTeX à prendre
+en compte (et non un élément du listing informatique que l'on veut faire afficher),
+il convient au préalable de la déclarer avec |raw-detected-commands|
+(cf.~p.~\pageref{raw-detected-commands}) dans le préambule du document LaTeX.
+
+\medskip
+On ne pourra pas écrire directement |\rowcolor[rgb]{0.8,1,0.8}| car les
+«commandes détectées» sont des commandes à un seul argument mais on pourra
+utiliser |\rowcolor{[rgb]{0.8,1,0.8}}| (syntaxe acceptée, à dessein,  par |\rowcolor|).
+
+\medskip
+Par ailleurs, dans le cas où la classe Beamer est utilisée, la commande
+|\rowcolor| est \emph{overlay-aware}, c'est-à-dire qu'elle accepte en premier
+argument optionnel entre chevrons une specification de transparents (on rappelle
+que les commandes \emph{overlay-aware} sont détectées par
+|raw-detected-commands| --- et aussi d'ailleurs par |detected-commands|).
+
+
+\bigskip
+\begin{footnotesize}
+\begin{Verbatim}
+\PitonOptions{raw-detected-commands = \rowcolor} % dans le préambule
+\end{Verbatim}
+\end{footnotesize}
+
+\medskip
+
+\begin{BVerbatim}[boxwidth=87mm,baseline=c]
+\begin{Piton}[width=min]
+def fact(n):
+    if n==0:
+        return 1 ~emphase#\rowcolor{yellow!50}@
+    else:
+        return n*fact(n-1)
+\end{Piton}        
+\end{BVerbatim}
+\hspace{1cm}
+\begin{Piton}[width=min,box]
+def fact(n):
+    if n==0:
+        return 1 \rowcolor{yellow!50}
+    else:
+        return n*fact(n-1)
+\end{Piton}        
+
+
+\bigbreak
+Voici maintenant le même exemple avec utilisation conjointe de la clé
+|background-color| (cf. p.~\pageref{background-color}).
+
+\medskip
+\begin{BVerbatim}[boxwidth=91mm,baseline=c]
+\begin{Piton}[width=min,~emphase#background-color=gray!15@]
+def fact(n):
+    if n==0:
+        return 1 ~emphase#\rowcolor{yellow!50}@
+    else:
+        return n*fact(n-1)
+\end{Piton}        
+\end{BVerbatim}
+\hspace{6mm}
+\begin{Piton}[width=min,box,background-color=gray!15]
+def fact(n):
+    if n==0:
+        return 1 \rowcolor{yellow!50}
+    else:
+        return n*fact(n-1)
+\end{Piton}        
+
+
+\bigbreak
+Comme on le constate, une marge a été ajoutée à gauche et à droite par la clé
+|background-color|. Pour avoir une telle marge sans couleur de fond générale, il
+convient d'utiliser |background-color| avec
+la couleur spéciale |none|.
+
+\medskip
+\begin{BVerbatim}[boxwidth=87mm,baseline=c]
+\begin{Piton}[width=min,~emphase#background-color=none@]
+def fact(n):
+    if n==0:
+        return 1 ~emphase#\rowcolor{yellow!50}@
+    else:
+        return n*fact(n-1)
+\end{Piton}        
+\end{BVerbatim}
+\hspace{1cm}
+\begin{Piton}[width=min,box,background-color=none]
+def fact(n):
+    if n==0:
+        return 1 \rowcolor{yellow!50}
+    else:
+        return n*fact(n-1)
+\end{Piton}        
+
+
+
+
+
+
+
 
 
 \bigskip
@@ -2922,17 +3048,18 @@ propre système d'extraction des notes de pied de page et vous n'avez donc pas �
 \pkg{piton} avec la clé |footnote| ou bien la clé |footnotehyper|.
 
 \bigskip
-Par défaut, une commande |\footnote| ne peut apparaître que dans un «commentaire LaTeX».
-Mais on peut aussi ajouter la commande |\footnote| à la liste des
-\emph{detected-commands} (cf.~partie~\ref{detected-commands},
-p.~\pageref{detected-commands}). 
+Par défaut, une commande |\footnote| ne peut apparaître que dans un «commentaire
+LaTeX». Mais on peut ajouter la commande |\footnote| à la liste des
+|raw-detected-commands| (cf.~partie~\ref{detected-commands},
+p.~\pageref{detected-commands}).
 
-\medskip
-Dans ce document, l'extension \pkg{piton} a été chargée avec l'option |footnotehyper| et
-on rajouté la commande |\footnote| aux \emph{detected-commands} avec le code suivant
-dans le préambule du document LaTeX :
-
-\qquad \verb|\PitonOptions{detected-commands = footnote}|
+\bigskip
+\begin{footnotesize}
+\begin{Verbatim}
+\usepackage[footnotehyper]{piton}                % dans le préambule
+\PitonOptions{raw-detected-commands = \footnote} % dans le préambule
+\end{Verbatim}
+\end{footnotesize}
 
 \begingroup
 \fvset{commandchars=\~\&\@,formatcom=\small\color{gray}}
@@ -3454,103 +3581,6 @@ def arctan(x,n=10):
         return s 
 \end{Piton}
 \endgroup
-
-\subsection{La commande \texttt{\textbackslash rowcolor}}
-
-\indexcommand{rowcolor}
-
-La commande |\rowcolor| a été décrite à la partie \ref{rowcolor},
-p.~\pageref{rowcolor}, dans la partie sur les styles. Rappelons qu'elle impose
-un fond coloré à la ligne courante (\emph{toute la ligne} et pas seulement la partie
-contenant du texte).
-
-\medskip
-Cette commande |\rowcolor| peut être utilisée dans un style, comme illustré à la
-page~\pageref{rowcolor} mais on peut aussi envisager de l'utiliser directement
-dans un listing. Il faudra néanmoins utiliser un des mécanismes d'échappement
-vers LaTeX fournis par \pkg{piton}. Dans l'exemple suivant, on utilise la clé
-|raw-detected-commands| (cf.~p.~\pageref{raw-detected-commands}). On ne pourra
-pas utiliser une syntaxe comme |\rowcolor[rgb]{0.8,1,0.8}| car les «commandes
-détectées» sont des commandes à un seul argument mais on pourra utiliser
-|\rowcolor{[rgb]{0.8,1,0.8}}| (syntaxe acceptée par |\rowcolor|).
-
-\nobreak
-\begin{footnotesize}
-\begin{Verbatim}
-\PitonOptions{raw-detected-commands = \rowcolor} % dans le préambule
-\end{Verbatim}
-\end{footnotesize}
-
-\medskip
-
-\begin{BVerbatim}[boxwidth=87mm,baseline=c]
-\begin{Piton}[width=min]
-def fact(n):
-    if n==0:
-        return 1 ~emphase#\rowcolor{yellow!50}@
-    else:
-        return n*fact(n-1)
-\end{Piton}        
-\end{BVerbatim}
-\hspace{1cm}
-\begin{Piton}[width=min,box]
-def fact(n):
-    if n==0:
-        return 1 \rowcolor{yellow!50}
-    else:
-        return n*fact(n-1)
-\end{Piton}        
-
-
-\bigbreak
-Voici maintenant le même exemple avec utilisation conjointe de la clé
-|background-color| (cf. p.~\pageref{background-color}).
-
-\medskip
-\begin{BVerbatim}[boxwidth=91mm,baseline=c]
-\begin{Piton}[width=min,~emphase#background-color=gray!15@]
-def fact(n):
-    if n==0:
-        return 1 ~emphase#\rowcolor{yellow!50}@
-    else:
-        return n*fact(n-1)
-\end{Piton}        
-\end{BVerbatim}
-\hspace{6mm}
-\begin{Piton}[width=min,box,background-color=gray!15]
-def fact(n):
-    if n==0:
-        return 1 \rowcolor{yellow!50}
-    else:
-        return n*fact(n-1)
-\end{Piton}        
-
-
-\bigbreak
-Comme on le constate, une marge a été ajoutée à gauche et à droite par la clé
-|background-color|. Pour avoir une telle marge sans couleur de fond générale, il
-convient d'utiliser |background-color| avec
-la couleur spéciale |none|.
-
-\medskip
-\begin{BVerbatim}[boxwidth=87mm,baseline=c]
-\begin{Piton}[width=min,~emphase#background-color=none@]
-def fact(n):
-    if n==0:
-        return 1 ~emphase#\rowcolor{yellow!50}@
-    else:
-        return n*fact(n-1)
-\end{Piton}        
-\end{BVerbatim}
-\hspace{1cm}
-\begin{Piton}[width=min,box,background-color=none]
-def fact(n):
-    if n==0:
-        return 1 \rowcolor{yellow!50}
-    else:
-        return n*fact(n-1)
-\end{Piton}        
-
 
 
 \subsection{Utilisation avec tcolorbox}
